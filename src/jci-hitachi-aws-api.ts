@@ -1,6 +1,6 @@
 import JciHitachiPlatformLogger from './logger';
 import axios from 'axios';
-import { mqtt5, auth, iot } from 'aws-iot-device-sdk-v2';
+import { mqtt5, auth, iot } from 'aws-crt';
 import { once } from 'events';
 import { AWS_MQTT_ENDPOINT, AWS_REGION, QOS } from './jci-hitachi-constants';
 import {

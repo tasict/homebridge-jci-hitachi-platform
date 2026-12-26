@@ -68,7 +68,7 @@
       ["Sign in", "Open the plugin settings and enter your AirCloud Home email and password. The device list shows every unit on the account, and the page is in English, Traditional Chinese or Japanese, following your Homebridge UI language."],
       ["Restart Homebridge", "Your air conditioners appear in the Home app, on the bridge you already use."]
     ],
-    "start_note": "Requires Homebridge 1.6 or later (2.x supported) and Node.js 18, 20, 22 or 24.",
+    "start_note": "Requires Homebridge 1.6 or later (2.x supported) and Node.js 22, 24 or 26.",
     "docs": "Full configuration reference",
     "support_h2": "Keep it free",
     "support_p": "The plugin has no ads and no paid version. If it keeps your home comfortable, a boba or a small tip helps me keep up with changes to the AirCloud Home cloud and new Homebridge releases.",
@@ -150,7 +150,7 @@
       ["登入帳號", "開啟外掛設定，輸入 AirCloud Home 的 Email 和密碼。裝置清單會列出帳號裡的每台冷氣；設定頁會依 Homebridge UI 的語言，顯示繁體中文、英文或日文。"],
       ["重新啟動 Homebridge", "冷氣會出現在「家庭」App，就在你原本使用的橋接器上。"]
     ],
-    "start_note": "需要 Homebridge 1.6 以上（支援 2.x），以及 Node.js 18、20、22 或 24。",
+    "start_note": "需要 Homebridge 1.6 以上（支援 2.x），以及 Node.js 22、24 或 26。",
     "docs": "完整設定說明（英文）",
     "support_h2": "讓它維持免費",
     "support_p": "這個外掛沒有廣告，也沒有付費版。如果它讓你家更舒適，一杯珍奶或一點贊助，能幫我持續跟上 AirCloud Home 雲端的變動和 Homebridge 的新版本。",
@@ -232,7 +232,7 @@
       ["サインイン", "プラグイン設定を開き、AirCloud Home のメールアドレスとパスワードを入力します。デバイス一覧にアカウントのエアコンがすべて並びます。設定画面は Homebridge UI の言語に合わせて、日本語、英語、繁体字中国語で表示されます。"],
       ["Homebridge を再起動", "今お使いのブリッジに、エアコンが「ホーム」App に表示されます。"]
     ],
-    "start_note": "Homebridge 1.6 以降（2.x に対応）と、Node.js 18、20、22、24 のいずれかが必要です。",
+    "start_note": "Homebridge 1.6 以降（2.x に対応）と、Node.js 22、24、26 のいずれかが必要です。",
     "docs": "設定項目の詳しい説明（英語）",
     "support_h2": "無料のままで続けるために",
     "support_p": "このプラグインには広告も有料版もありません。快適に使えていたら、タピオカ 1 杯や少しのご支援が、AirCloud Home クラウドの変更や Homebridge の新バージョンへの対応を続ける力になります。",

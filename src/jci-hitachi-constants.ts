@@ -1,4 +1,4 @@
-import { mqtt5 } from 'aws-iot-device-sdk-v2';
+import { mqtt5 } from 'aws-crt';
 
 // AWS backend coordinates for the Jci Hitachi (AirCloud Home) smart-home cloud.
 // These are specific to that backend; a different product line (e.g. AirCloud Go)
