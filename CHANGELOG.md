@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-26
+
+### Added
+
+- Node.js 26 support. Homebridge no longer warns that the plugin doesn't support the installed Node.js version.
+- The settings page explains what went wrong when the device list can't be loaded (wrong email or password, no internet connection, missing password) and keeps the message on the page. After you edit the email or password, reloading the list signs in with them, so a typo shows up before you save.
+
+### Changed
+
+- Node.js 22.12 or later, 24 or 26 is now required. Node.js 18 and 20 are end-of-life, and the current `@homebridge/plugin-ui-utils` no longer supports them.
+- Updated all dependencies. `aws-iot-device-sdk-v2` is replaced by `aws-crt`, the part of it the plugin uses, which removes the vulnerable `uuid` version it depends on ([GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq)); `npm audit` reports no known vulnerabilities.
+- When the plugin isn't connected to the cloud, changing something in the Home app now fails visibly instead of being silently lost.
+- Settings page: a reminder above the Save button shows when there are unsaved changes, Enter in the account fields reloads the device list, the page stays usable while the list loads, device IDs are shortened, and the text fields follow the dark theme.
+- `debugMode` now works without starting Homebridge itself in debug mode, and its output no longer contains the account's email, the home's coordinates or the Wi-Fi name.
+- Clearer log messages: a routine reconnect is no longer reported as a server problem, and a rejected email or password is named as such.
+
+### Fixed
+
+- 凍結洗淨通知 is now pushed to HomeKit as soon as the unit asks for a frost wash. Until now it only changed when the Home app was opened, so notifications could be late or missing.
+- Fan speed changes made with the remote or the vendor app are pushed to HomeKit as well.
+- Fan speeds a unit doesn't have select its highest speed instead of being sent to the unit as they are.
+- A unit that is off no longer reports that it is heating or cooling.
+- Names given to the switches and the 凍結洗淨通知 sensor in the Home app are no longer reset on every restart.
+- After a restart or reconnect, accessories keep their last known state instead of briefly showing off and 0°.
+- The plugin could stop reconnecting until Homebridge was restarted when a request to the cloud never got an answer, and a status poll could interrupt a login that was in progress.
+- An empty device list from the cloud no longer removes every air conditioner, with its rooms and automations, from HomeKit.
+- The 快速運轉, 凍結洗淨 and 自動凍結洗淨 switches are removed when the plugin no longer signs in with the host account; they stayed behind without doing anything.
+- Accessories are registered under the plugin's real name, so Homebridge no longer warns about an unknown plugin when a unit is added.
+
 ## [1.7.1] - 2026-10-23
 
 ### Fixed
@@ -195,7 +224,8 @@ First tagged release.
 
 - Connection issue from the initial version.
 
-[Unreleased]: https://github.com/tasict/homebridge-jci-hitachi-platform/compare/v1.7.1...HEAD
+[Unreleased]: https://github.com/tasict/homebridge-jci-hitachi-platform/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/tasict/homebridge-jci-hitachi-platform/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/tasict/homebridge-jci-hitachi-platform/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/tasict/homebridge-jci-hitachi-platform/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/tasict/homebridge-jci-hitachi-platform/compare/v1.5.0...v1.6.0
