@@ -8,6 +8,7 @@ import {
     GetUser,
     GetCredentials,
     GetAllDevice,
+    isBadCredentialsError,
 } from './jci-hitachi-connections';
 import {
     AWSCredentials,
@@ -24,6 +25,20 @@ const MQTT_CONNECT_TIMEOUT = 30 * 1000;
 
 // Upper bound for MQTT teardown steps (unsubscribe/stop) during Logout().
 const MQTT_TEARDOWN_TIMEOUT = 5 * 1000;
+
+// Upper bound for the broker to acknowledge the subscription during Login().
+const MQTT_SUBSCRIBE_TIMEOUT = 15 * 1000;
+
+// Upper bound for a control command. HAP gives up on a write after 9 s, so report the
+// failure before that instead of letting the accessory time out.
+const COMMAND_TIMEOUT = 8 * 1000;
+
+// Fields left out of the debug log: users attach these logs to public issues.
+const PRIVATE_FIELDS = ['GeoLoc', 'WiFiSSID'];
+
+function toLogString(payload: unknown): string {
+    return JSON.stringify(payload, (key, value) => PRIVATE_FIELDS.includes(key) ? undefined : value);
+}
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
     return new Promise<T>((resolve, reject) => {
@@ -79,10 +94,6 @@ export default class JciHitachiAWSAPI {
         this.log = log;
     }
 
-    deconstructor() {
-        this.Logout();
-    }
-
     setCallback(callback: NotifyCallback) {
         this.callback = callback;
     }
@@ -122,7 +133,15 @@ export default class JciHitachiAWSAPI {
             }
 
             if (!this.aws_tokens) {
-                this.aws_tokens = await (new JciHitachiAWSCognitoConnection(this.email, this.password, undefined, this.log)).login(false);
+                try {
+                    this.aws_tokens = await (new JciHitachiAWSCognitoConnection(this.email, this.password, undefined, this.log)).login(false);
+                } catch (e) {
+                    if (isBadCredentialsError(e)) {
+                        this.log.error('AirCloud Home rejected the email or password. Check them in the plugin settings, '
+                            + 'and make sure you can sign in to the AirCloud Home app and have accepted its latest terms.');
+                    }
+                    throw e;
+                }
             }
 
             if (!this.aws_tokens) {
@@ -133,15 +152,15 @@ export default class JciHitachiAWSAPI {
             this.aws_identity = await (new GetUser(this.email, this.password, this.aws_tokens, this.log)).get_data();
             this.aws_thing_dict = await (new GetAllDevice(this.aws_tokens, this.log)).get_data();
 
-            this.log.debug('aws_identity:' + JSON.stringify(this.aws_identity));
-
             if (this.aws_identity) {
 
                 this.aws_credentials = await (new GetCredentials(this.email, this.password, this.aws_tokens, this.log)).get_data(this.aws_identity);
 
-                this.log.debug(JSON.stringify(this.aws_identity) + ` host_user_id: ${this.aws_identity.host_identity_id}`);
-
                 this.is_host = this.aws_identity.identity_id === this.aws_identity.host_identity_id;
+
+                // Never dump aws_identity: its attributes include the account's email.
+                this.log.debug(`identity_id: ${this.aws_identity.identity_id} host_identity_id: `
+                    + `${this.aws_identity.host_identity_id} is_host: ${this.is_host}`);
 
                 if (this.aws_credentials && this.aws_identity.host_identity_id.length > 0) {
                     // Never dump `this` here: it contains the account password, the
@@ -185,18 +204,11 @@ export default class JciHitachiAWSAPI {
                         return false;
                     }
 
-                    // Reset the stale-connection marker: after an outage longer than the
-                    // 600 s threshold it still holds a pre-outage timestamp, and the next
-                    // RefeshDevice poll would flag the fresh connection as timed out and
-                    // log out again right away. 0 disables the check until the first
-                    // response arrives.
-                    this.last_received_time = 0;
-
-                    const suback = await this.mqttclient.subscribe({
+                    const suback = await withTimeout(this.mqttclient.subscribe({
                         subscriptions: [
                             { qos: QOS, topicFilter: `${this.aws_identity.host_identity_id}/+/+/response` },
                         ],
-                    });
+                    }), MQTT_SUBSCRIBE_TIMEOUT, 'MQTT subscribe');
 
                     this.log.debug('Suback result: ' + JSON.stringify(suback));
 
@@ -215,6 +227,9 @@ export default class JciHitachiAWSAPI {
                 this.log.error(`Login response (HTTP ${e.response.status}): ${JSON.stringify(e.response.data)}`);
             }
             this.isLoginFailed = true;
+            // The failure may have come after the connection was made (e.g. while
+            // subscribing); a client that never gets responses must not look connected.
+            await this.Logout();
         } finally {
             this.isLoggingIn = false;
         }
@@ -229,6 +244,11 @@ export default class JciHitachiAWSAPI {
 
         this.isConnected = false;
         this.mqttclient = undefined;
+
+        // 0 disables the stale-connection check until the next connection gets its first
+        // response. Keeping the old timestamp would make the next RefeshDevice poll log
+        // out again: in the middle of the following Login(), or right after it.
+        this.last_received_time = 0;
 
         if (!client) {
             return true;
@@ -350,7 +370,12 @@ export default class JciHitachiAWSAPI {
 
         payload[status_name] = status_value;
 
-        return await this.publish(thingName, 'control', payload);
+        try {
+            return await withTimeout(this.publish(thingName, 'control', payload), COMMAND_TIMEOUT, `${status_name} command`);
+        } catch (e) {
+            this.log.error(`${e}`);
+            return false;
+        }
     }
 
     protected handleMQTTMessage(topic: string, payload: any): void {
@@ -363,7 +388,7 @@ export default class JciHitachiAWSAPI {
             const actionType = topic_parts[3];
             const payloadContent = payload ? JSON.parse(new TextDecoder().decode(payload)) : {};
 
-            this.log.debug(`Received: ${topic} ${JSON.stringify(payloadContent)}`);
+            this.log.debug(`Received: ${topic} ${toLogString(payloadContent)}`);
 
             if (actionType !== 'response') {
                 return;
@@ -420,14 +445,28 @@ export default class JciHitachiAWSAPI {
 
         const client: mqtt5.Mqtt5Client = new mqtt5.Mqtt5Client(builder.build());
 
+        // Logout() lets go of the client before stopping it, so events from a client that
+        // is no longer current are our own teardown. Acting on them would report an outage
+        // and arm a reconnect on every restart and every login.
+        const isCurrent = () => this.mqttclient === client;
+
         client.on('error', (error) => {
+            if (!isCurrent()) {
+                return;
+            }
             this.log.error('Error event: ' + error.toString());
             this.isConnected = false;
             this.isLoginFailed = true;
+
+            if (this.callback) {
+                this.callback(undefined);
+            }
         });
 
         client.on('messageReceived', (eventData: mqtt5.MessageReceivedEvent): void => {
-            this.handleMQTTMessage(eventData.message.topicName, eventData.message.payload);
+            if (isCurrent()) {
+                this.handleMQTTMessage(eventData.message.topicName, eventData.message.payload);
+            }
         });
 
         client.on('attemptingConnect', () => {
@@ -435,6 +474,9 @@ export default class JciHitachiAWSAPI {
         });
 
         client.on('connectionSuccess', (eventData: mqtt5.ConnectionSuccessEvent) => {
+            if (!isCurrent()) {
+                return;
+            }
             this.log.debug('Connection Success event');
             this.log.debug('Connack: ' + JSON.stringify(eventData.connack));
             this.log.debug('Settings: ' + JSON.stringify(eventData.settings));
@@ -442,6 +484,9 @@ export default class JciHitachiAWSAPI {
         });
 
         client.on('connectionFailure', (eventData: mqtt5.ConnectionFailureEvent) => {
+            if (!isCurrent()) {
+                return;
+            }
 
             this.log.error('Connection failure event: ' + eventData.error.toString());
             this.isConnected = false;
@@ -457,6 +502,10 @@ export default class JciHitachiAWSAPI {
             this.log.debug('Disconnection event: ' + eventData.error.toString());
             if (eventData.disconnect !== undefined) {
                 this.log.debug('Disconnect packet: ' + JSON.stringify(eventData.disconnect));
+            }
+
+            if (!isCurrent()) {
+                return;
             }
 
             this.isConnected = false;
@@ -475,15 +524,17 @@ export default class JciHitachiAWSAPI {
 
     protected async publish(thingName: string, request: string, payload: Object|undefined = undefined): Promise<boolean> {
 
+        const client = this.mqttclient;
+
         try {
 
             const defaultPayload = JSON.stringify({ 'Timestamp': Math.ceil(Date.now() / 1000) });
 
-            if (this.mqttclient && this.isConnected) {
+            if (client && this.isConnected) {
 
                 const topic = `${this.aws_identity?.host_identity_id}/${thingName}`;
 
-                await this.mqttclient.publish({
+                await client.publish({
                     qos: QOS,
                     topicName: `${topic}/${request}/request`,
                     payload: payload ? JSON.stringify(payload) : defaultPayload,
@@ -495,6 +546,13 @@ export default class JciHitachiAWSAPI {
             }
 
         } catch (e) {
+            // Stopping a client rejects its pending publishes. Those are not a reason to
+            // tear down the client that replaced it.
+            if (this.mqttclient !== client) {
+                this.log.debug(`Publish on a closed connection: ${e}`);
+                return false;
+            }
+
             this.log.error(`Publish Error: ${e}`);
             this.Logout();
 

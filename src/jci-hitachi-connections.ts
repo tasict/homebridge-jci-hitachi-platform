@@ -12,6 +12,19 @@ import { AWSCredentials, AWSIdentity, AWSThingDictionary, AWSTokens } from './jc
 
 const https = require('https');
 
+// Without a limit a stalled request never settles, and Login() would hold its
+// isLoggingIn mutex forever: no reconnect until Homebridge is restarted.
+const HTTP_TIMEOUT = 20 * 1000;
+
+/** True when Cognito rejected the email or password, as opposed to a network or server problem. */
+export function isBadCredentialsError(error: unknown): boolean {
+    if (!axios.isAxiosError(error)) {
+        return false;
+    }
+    const type = String(error.response?.data?.['__type'] ?? '');
+    return type.includes('NotAuthorizedException') || type.includes('UserNotFoundException');
+}
+
 abstract class JciHitachiAWSHttpConnection {
 
     log: JciHitachiPlatformLogger;
@@ -30,6 +43,7 @@ abstract class JciHitachiAWSHttpConnection {
             url: url,
             headers: headers,
             data: JSON.stringify(data),
+            timeout: HTTP_TIMEOUT,
         });
     }
 }
@@ -106,8 +120,6 @@ export class JciHitachiAWSCognitoConnection extends JciHitachiAWSHttpConnection 
                 // ExpiresIn is in seconds; keep the expiration timestamp in ms.
                 new Date().valueOf() + auth_result['ExpiresIn'] * 1000,
             );
-        } else {
-            this.log.error(`login_req: ${JSON.stringify(response.data)}`);
         }
 
         return this.aws_tokens;

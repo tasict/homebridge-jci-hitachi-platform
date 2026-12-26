@@ -1,4 +1,4 @@
-// Name of the plugin (must match the `name` of the package.json).
+// Amazon Root CA 1, valid until 2038-01-17. Every HTTPS request is pinned to it.
 export const AWS_SSL_CERT = '-----BEGIN CERTIFICATE-----\n' +
 'MIIDQTCCAimgAwIBAgITBmyfz5m/jAo54vB4ikPmljZbyjANBgkqhkiG9w0BAQsF\n' +
 'ADA5MQswCQYDVQQGEwJVUzEPMA0GA1UEChMGQW1hem9uMRkwFwYDVQQDExBBbWF6\n' +

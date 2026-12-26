@@ -3,6 +3,9 @@ import { Logger } from 'homebridge';
 
 /**
  * Decorates the Homebridge logger to only log debug messages when debug mode is enabled.
+ *
+ * Homebridge drops debug-level lines unless it runs with -D itself, so debug messages
+ * go out at info level with a prefix; otherwise the plugin's debugMode shows nothing.
  */
 export default class JciHitachiPlatformLogger {
 
@@ -21,10 +24,9 @@ export default class JciHitachiPlatformLogger {
       for (let i = 0; i < messages.length; i++) {
 
         if(this.logger !== undefined)
-          this.logger.debug(messages[i]);
+          this.logger.info('[debug]', messages[i]);
         else
           this.fallbackLogger.debug(messages[i]);
-        
 
       }
     }

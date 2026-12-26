@@ -39,6 +39,7 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
 
   private _loginRetryTimeout: NodeJS.Timeout | undefined;
   private reconnectAttempts = 0;
+  private isShuttingDown = false;
 
   public jciHitachiAWSAPI: JciHitachiAWSAPI;
   public readonly log: JciHitachiPlatformLogger;
@@ -58,7 +59,7 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
   constructor(
     homebridgeLogger: Logger,
     config: PlatformConfig,
-    private readonly api: API,
+    public readonly api: API,
   ) {
     this.platformConfig = config as JciHitachiPlatformConfig;
 
@@ -87,6 +88,9 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
     // Disconnect from AWS IoT cleanly when Homebridge shuts down or restarts,
     // instead of leaving the MQTT session to die by keep-alive timeout.
     this.api.on(APIEvent.SHUTDOWN, () => {
+      this.isShuttingDown = true;
+      this.clearReconnect();
+      Object.values(this.jciHitachiAccessoryDict).forEach(accessory => accessory.dispose());
       this.jciHitachiAWSAPI.Logout().catch(() => {});
     });
   }
@@ -99,13 +103,16 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
     }
 
     if(thing === undefined) return;
-    
-    this.log.debug(`NotifyCallback: ${JSON.stringify(thing)}`);  
+
+    // Don't dump the thing itself: it holds the coordinates of the user's home.
+    this.log.debug(`NotifyCallback: '${thing.CustomDeviceName}' (${thing.ThingName})`);
 
     const jciHitachiAccessory = this.jciHitachiAccessoryDict[thing.ThingName];
 
     if(jciHitachiAccessory !== undefined){
-      jciHitachiAccessory.updateStatus();
+      jciHitachiAccessory.updateStatus().catch((error) => {
+        this.log.error(`Could not update '${thing.CustomDeviceName}' in HomeKit: ${error}`);
+      });
     }
     else if(this.isSupportedDevice(thing.DeviceType) && !this.isIgnoredDevice(thing.ThingName)){
       // Only a supported-but-unregistered device (e.g. an AC added mid-session)
@@ -137,8 +144,6 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
 
     if(this.jciHitachiAWSAPI === undefined || this.jciHitachiAWSAPI.isLoginFailed == true){
 
-        this.log.info('Creating New JciHitachiAWSAPI.');
-
         // Tear down the failed instance before abandoning it. Its mqtt5 client keeps
         // retrying internally (e.g. AWS_ERROR_HTTP_WEBSOCKET_UPGRADE_FAILURE with stale
         // credentials never succeeds), so an orphaned instance would spam connect
@@ -161,25 +166,23 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
     }
 
 
-    this.log.info('Attempting to log into JciHitachiAWSAPI.');
+    this.log.info('Signing in to AirCloud Home.');
     this.jciHitachiAWSAPI.Login()
-      .then(() => {
-        if(this.jciHitachiAWSAPI.isConnected){
-          this.log.info('Successfully logged in.');
+      .then((loggedIn) => {
+        if(loggedIn && this.jciHitachiAWSAPI.isConnected){
+          this.log.info('Signed in to AirCloud Home.');
           // Cancel any retry that got armed by the disconnection event Logout() fires
           // mid-login, otherwise it would later kick off a spurious reconnect cycle.
           this.clearReconnect();
           this.discoverDevices();
         }
         else{
-          this.log.error('Login failed. Skipping device discovery.');
           this.scheduleReconnect();
         }
 
       })
       .catch((error) => {
-        this.log.error('Login failed. Skipping device discovery.');
-        this.log.debug(error);
+        this.log.error(`Sign-in failed: ${error}`);
         this.scheduleReconnect();
       });
   }
@@ -194,7 +197,7 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
    * own retry.
    */
   scheduleReconnect() {
-    if (this._loginRetryTimeout) {
+    if (this._loginRetryTimeout || this.isShuttingDown) {
       // A retry is already pending - don't stack timers.
       return;
     }
@@ -205,12 +208,16 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
     );
     this.reconnectAttempts++;
 
-    this.log.info(
-      `The JciHitachiAWSAPI server might be experiencing issues at the moment. `
-      + `The plugin will try to log in again in ${Math.round(delay / 1000)} seconds `
-      + `(attempt ${this.reconnectAttempts}). If the issue persists, make sure you `
-      + `configured the correct email and password and run the latest version of the plugin.`,
-    );
+    const seconds = Math.round(delay / 1000);
+
+    if (this.reconnectAttempts < 3) {
+      // AWS closes the connection about once a day, so a first drop is routine.
+      this.log.info(`Not connected to AirCloud Home. Reconnecting in ${seconds} seconds.`);
+    } else {
+      this.log.warn(`Still not connected to AirCloud Home after ${this.reconnectAttempts - 1} attempts. `
+        + `Trying again in ${seconds} seconds. The cloud may be down for maintenance; if this keeps happening, `
+        + 'check the email and password in the plugin settings.');
+    }
 
     this._loginRetryTimeout = setTimeout(() => {
       this._loginRetryTimeout = undefined;
@@ -269,25 +276,28 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
    */
   async discoverDevices() {
     
-    this.log.info('Discovering devices on JciHitachiAWSAPI.');
+    this.log.debug('Discovering devices on AirCloud Home.');
 
     try {
       const aws_thing_dict:AWSThingDictionary | undefined = this.jciHitachiAWSAPI.getDevices();
 
+      if (aws_thing_dict === undefined) {
+        return;
+      }
+
       // Loop over the discovered (indoor) devices and register each
       // one if it has not been registered before.
-      for (const thingName in aws_thing_dict?.getAllThings()) {
+      for (const thingName in aws_thing_dict.getAllThings()) {
 
-        const device:AWSThings|undefined = aws_thing_dict?.getDevice(thingName);
+        const device:AWSThings|undefined = aws_thing_dict.getDevice(thingName);
 
-       
         if(device === undefined) {
           continue;
         }
 
         // Check if the device is supported
         if (!this.isSupportedDevice(device.DeviceType)) {
-          this.log.info(`Skipping unsupport device '${device.CustomDeviceName}' with ${device.DeviceType}`);
+          this.log.info(`Skipping unsupported device '${device.CustomDeviceName}' (type ${device.DeviceType}).`);
           continue;
         }
 
@@ -308,8 +318,11 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
 
         if (existingAccessory !== undefined) {
           // The accessory already exists
-          this.log.info(`Restoring accessory '${existingAccessory.displayName}' `
+          this.log.debug(`Restoring accessory '${existingAccessory.displayName}' `
             + `(${device.ThingName}) from cache.`);
+
+          // Keep showing the last known state until the first status response.
+          device.inheritPayloads(existingAccessory.context.device);
 
           // If you need to update the accessory.context then you should run
           // `api.updatePlatformAccessories`. eg.:
@@ -358,17 +371,28 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
 
       // At this point, we set up all devices from JciHitachiAWSAPI, but we did not unregister
       // cached devices that do not exist on the JciHitachiAWSAPI account anymore.
+      // An empty device list is far more likely a cloud problem than an account that lost every
+      // unit, and removing accessories also deletes their rooms, scenes and automations.
+      const isListEmpty = Object.keys(aws_thing_dict.getAllThings()).length === 0;
+      if (isListEmpty && this.accessories.length > 0) {
+        this.log.warn('AirCloud Home returned no devices. Keeping the existing accessories in HomeKit.');
+      }
+
       // Iterate over a copy because removals splice the array.
       for (const cachedAccessory of [...this.accessories]) {
 
         if (cachedAccessory.context.device) {
-          const thingName = cachedAccessory.context.device.ThingName;
+          // Restored from the cache, the context is plain JSON without the ThingName getter.
+          const thingName = cachedAccessory.context.device.ThingName
+            ?? cachedAccessory.context.device.thingObject?.ThingName;
 
-          if (this.jciHitachiAWSAPI.getDevice(thingName) === undefined || this.isIgnoredDevice(thingName)) {
-            // This cached device does not exist on the JciHitachiAWSAPI account
+          const isGone = !isListEmpty && !aws_thing_dict.hasThingName(thingName);
+
+          if (isGone || this.isIgnoredDevice(thingName)) {
+            // This cached device does not exist on the AirCloud Home account
             // (anymore), or the user excluded it via the settings UI.
-            this.log.info(`Removing accessory '${cachedAccessory.displayName}' (${thingName}) `
-              + 'because it does not exist on the JciHitachiAWSAPI account (anymore?) or is ignored.');
+            this.log.info(`Removing accessory '${cachedAccessory.displayName}' (${thingName}): `
+              + (isGone ? 'it is no longer on the AirCloud Home account.' : 'it is switched off in the plugin settings.'));
 
             this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [cachedAccessory]);
 

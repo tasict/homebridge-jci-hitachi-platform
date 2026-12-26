@@ -29,11 +29,20 @@ export interface AWSThingStatus {
 
 // Static device metadata pushed over MQTT on the `registration` topic.
 export interface AWSThingRegistration {
+    // Bitmask of the fan speeds the unit has: bit n set means FanSpeed n is valid.
+    FanSpeed?: number;
     // Packed min/max: min = (value >> 8) & 255, max = value & 255.
     TemperatureSetting?: number;
     FirmwareVersion?: string;
     Model?: string;
 }
+
+// Range used until the registration payload arrives, or when it has no usable one.
+const DEFAULT_TEMPERATURE_MIN = 16;
+const DEFAULT_TEMPERATURE_MAX = 32;
+
+// Highest FanSpeed value of the protocol (Express).
+const MAX_FAN_SPEED = 6;
 
 export class AWSTokens {
     access_token: string;
@@ -158,12 +167,29 @@ export class AWSThings {
         return this.statusPayload?.TemperatureSetting;
     }
 
+    public get Mode(): number|undefined {
+        return this.statusPayload?.Mode;
+    }
+
     public get TemperatureSettingMin(): number {
-        return this.registrationPayload ? ((this.registrationPayload.TemperatureSetting ?? 0) >> 8 & 255) : 16;
+        return this.temperatureRange[0];
     }
 
     public get TemperatureSettingMax(): number {
-        return this.registrationPayload ? ((this.registrationPayload.TemperatureSetting ?? 0) & 255) : 32;
+        return this.temperatureRange[1];
+    }
+
+    private get temperatureRange(): [number, number] {
+        const packed = this.registrationPayload?.TemperatureSetting ?? 0;
+        const min = packed >> 8 & 255;
+        const max = packed & 255;
+        return max > min ? [min, max] : [DEFAULT_TEMPERATURE_MIN, DEFAULT_TEMPERATURE_MAX];
+    }
+
+    /** Highest fan speed the unit has; every speed when it doesn't report them. */
+    public get FanSpeedMax(): number {
+        const mask = this.registrationPayload?.FanSpeed ?? 0;
+        return mask > 1 ? Math.min(31 - Math.clz32(mask), MAX_FAN_SPEED) : MAX_FAN_SPEED;
     }
 
     public get IndoorTemperature(): number|undefined {
@@ -206,7 +232,24 @@ export class AWSThings {
         this.statusPayload = payload;
     }
 
+    /** Applies a command the device was sent, so reads don't return the old value until its next status. */
+    public applyCommand(name: string, value: number): void {
+        if (this.statusPayload) {
+            this.statusPayload = { ...this.statusPayload, [name]: value };
+        }
+    }
+
     public updateRegistrationPayload(payload: AWSThingRegistration): void {
         this.registrationPayload = payload;
+    }
+
+    /**
+     * Takes over the last known payloads of the object this one replaces, which is either
+     * the one from before a reconnect or the plain object restored from the accessory
+     * cache. Without them the unit reads as off and 0 degrees until its first response.
+     */
+    public inheritPayloads(previous: Partial<Pick<AWSThings, 'statusPayload' | 'registrationPayload'>>|undefined): void {
+        this.statusPayload ??= previous?.statusPayload;
+        this.registrationPayload ??= previous?.registrationPayload;
     }
 }

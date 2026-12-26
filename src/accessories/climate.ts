@@ -1,8 +1,7 @@
-import { Service, PlatformAccessory, CharacteristicValue, CharacteristicSetCallback, CharacteristicGetCallback, CharacteristicEventTypes } from 'homebridge';
+import { Service, PlatformAccessory, CharacteristicValue } from 'homebridge';
 import JciHitachiPlatform from '../platform';
 import { AUTO_CLEAN_DELAY, DEVICE_STATUS_REFRESH_INTERVAL } from '../settings';
 import { JciHitachiAccessoryContext, JciHitachiAccessory, ShowOption } from '../types';
-import { AWSThings } from '../jci-hitachi-models';
 
 enum ClimateCommandType {
   Power = 'Switch',
@@ -70,11 +69,6 @@ export default class ClimateAccessory extends JciHitachiAccessory{
   ) {
 
     super(platform, accessory);
-    if(!accessory.context.device === undefined) {
-      this.platform.log.error('Device is undefined');
-      return;
-    }
-
 
     // Accessory Information
     // https://developers.homebridge.io/#/service/AccessoryInformation
@@ -127,7 +121,8 @@ export default class ClimateAccessory extends JciHitachiAccessory{
 
     this.services['Climate']
     .getCharacteristic(this.platform.Characteristic.TargetHeaterCoolerState)
-    .onSet(this.setTargetHeaterCoolerState.bind(this));
+    .onSet(this.setTargetHeaterCoolerState.bind(this))
+    .onGet(this.getTargetHeaterCoolerState.bind(this));
 
 
     // Cooling Threshold Temperature (optional)
@@ -138,7 +133,8 @@ export default class ClimateAccessory extends JciHitachiAccessory{
         maxValue: this.accessory.context.device.TemperatureSettingMax,
         minStep: 1,
       })
-      .onSet(this.setCoolingThresholdTemperature.bind(this));
+      .onSet(this.setTargetTemperature.bind(this))
+      .onGet(this.getTargetTemperature.bind(this));
 
     // Heating Threshold Temperature (optional)
     this.services['Climate']
@@ -148,7 +144,8 @@ export default class ClimateAccessory extends JciHitachiAccessory{
         maxValue: this.accessory.context.device.TemperatureSettingMax,
         minStep: 1,
       })
-      .onSet(this.setHeatingThresholdTemperature.bind(this));
+      .onSet(this.setTargetTemperature.bind(this))
+      .onGet(this.getTargetTemperature.bind(this));
 
     this.services['Climate']
       .getCharacteristic(this.platform.Characteristic.RotationSpeed)
@@ -198,50 +195,33 @@ export default class ClimateAccessory extends JciHitachiAccessory{
 
     if(this.platform.jciHitachiAWSAPI.isHost){
 
-      const buttonQuickModeName = '快速運轉';
-
-      this.services['QuickMode'] = this.accessory.getServiceById(this.platform.Service.Switch, ClimateCommandType.QuickMode) || this.accessory.addService(this.platform.Service.Switch,  buttonQuickModeName, ClimateCommandType.QuickMode);
-          
-      this.services['QuickMode'].setCharacteristic(this.platform.Characteristic.Name, buttonQuickModeName);
+      this.services['QuickMode'] = this.addSwitch('快速運轉', ClimateCommandType.QuickMode);
       this.services['QuickMode'].getCharacteristic(this.platform.Characteristic.On)
         .onSet(this.setQuickMode.bind(this))
         .onGet(this.getQuickMode.bind(this));
-          
-      this.services['QuickMode'].addOptionalCharacteristic(this.platform.Characteristic.ConfiguredName);
-      this.services['QuickMode'].setCharacteristic(this.platform.Characteristic.ConfiguredName, buttonQuickModeName);
 
+    } else {
+      // Left over from signing in with the host account before: without it the cloud
+      // ignores the command, so the switch would do nothing.
+      this.removeService(this.accessory.getServiceById(this.platform.Service.Switch, ClimateCommandType.QuickMode));
     }
 
     if(this.platform.jciHitachiAWSAPI.isHost && showFrostWash){
 
-      const buttonCleanSwitch = '凍結洗淨';
-
-      this.services['CleanSwitch'] = this.accessory.getServiceById(this.platform.Service.Switch, ClimateCommandType.CleanSwitch) || this.accessory.addService(this.platform.Service.Switch,  buttonCleanSwitch, ClimateCommandType.CleanSwitch);
-          
-      this.services['CleanSwitch'].setCharacteristic(this.platform.Characteristic.Name, buttonCleanSwitch);
+      this.services['CleanSwitch'] = this.addSwitch('凍結洗淨', ClimateCommandType.CleanSwitch);
       this.services['CleanSwitch'].getCharacteristic(this.platform.Characteristic.On)
         .onSet(this.setCleanSwitch.bind(this))
         .onGet(this.getCleanSwitch.bind(this));
-          
-      this.services['CleanSwitch'].addOptionalCharacteristic(this.platform.Characteristic.ConfiguredName);
-      this.services['CleanSwitch'].setCharacteristic(this.platform.Characteristic.ConfiguredName, buttonCleanSwitch);
 
-      const buttonAutoClean = '自動凍結洗淨';
-
-      this.services['AutoClean'] = this.accessory.getServiceById(this.platform.Service.Switch, AUTO_CLEAN_SUBTYPE) || this.accessory.addService(this.platform.Service.Switch,  buttonAutoClean, AUTO_CLEAN_SUBTYPE);
-
-      this.services['AutoClean'].setCharacteristic(this.platform.Characteristic.Name, buttonAutoClean);
+      this.services['AutoClean'] = this.addSwitch('自動凍結洗淨', AUTO_CLEAN_SUBTYPE);
       this.services['AutoClean'].getCharacteristic(this.platform.Characteristic.On)
         .onSet(this.setAutoClean.bind(this))
         .onGet(this.getAutoClean.bind(this));
 
-      this.services['AutoClean'].addOptionalCharacteristic(this.platform.Characteristic.ConfiguredName);
-      this.services['AutoClean'].setCharacteristic(this.platform.Characteristic.ConfiguredName, buttonAutoClean);
-
-
-
+    } else {
+      this.removeService(this.accessory.getServiceById(this.platform.Service.Switch, ClimateCommandType.CleanSwitch));
+      this.removeService(this.accessory.getServiceById(this.platform.Service.Switch, AUTO_CLEAN_SUBTYPE));
     }
-
 
 
     ///////////
@@ -254,12 +234,9 @@ export default class ClimateAccessory extends JciHitachiAccessory{
       this.services['LeakSensor'].getCharacteristic(this.platform.Characteristic.LeakDetected)
         .onGet(this.getCleanNotification.bind(this));
 
-      this.services['LeakSensor'].addOptionalCharacteristic(this.platform.Characteristic.ConfiguredName);
-      this.services['LeakSensor'].setCharacteristic(this.platform.Characteristic.ConfiguredName, '凍結洗淨通知');
+      this.setDefaultConfiguredName(this.services['LeakSensor'], '凍結洗淨通知');
     } else {
       this.removeService(this.accessory.getService(this.platform.Service.LeakSensor));
-      this.removeService(this.accessory.getServiceById(this.platform.Service.Switch, ClimateCommandType.CleanSwitch));
-      this.removeService(this.accessory.getServiceById(this.platform.Service.Switch, AUTO_CLEAN_SUBTYPE));
     }
 
 
@@ -279,24 +256,20 @@ export default class ClimateAccessory extends JciHitachiAccessory{
    */
   async refreshDeviceStatus() {
 
-    this.platform.log.debug(`Accessory: Refresh status for device '${this.accessory.displayName}'`);
-
-    try {
-      this.platform.jciHitachiAWSAPI.RefeshDevice(this.accessory.context.device?.ThingName || '');
-    } catch (error) {
-      this.platform.log.error('An error occurred while refreshing the device status. Turn on debug mode for more information.');
-
-      if (error) {
-        this.platform.log.debug(error);
-      }
-    }
-
     // Schedule continuous device updates on the first run
     if (!this._refreshInterval) {
       this._refreshInterval = setInterval(
         this.refreshDeviceStatus.bind(this),
         DEVICE_STATUS_REFRESH_INTERVAL,
       );
+    }
+
+    this.platform.log.debug(`Accessory: Refresh status for device '${this.accessory.displayName}'`);
+
+    try {
+      await this.platform.jciHitachiAWSAPI.RefeshDevice(this.accessory.context.device.ThingName);
+    } catch (error) {
+      this.platform.log.error(`Could not refresh the status of '${this.accessory.displayName}': ${error}`);
     }
   }
 
@@ -308,19 +281,28 @@ export default class ClimateAccessory extends JciHitachiAccessory{
     this.cancelAutoClean();
   }
 
-  async getStatus(actionName:string):Promise<Object|undefined>{
-    return this.platform.jciHitachiAWSAPI.GetDeviceStatus(this.accessory.context.device?.ThingName || '', actionName);
-  }
+  /**
+   * Sends a command to the device. When it can't be delivered (e.g. during a reconnect)
+   * the write is failed, so the Home app shows it instead of a state the unit never got.
+   */
+  private async sendCommand(command: ClimateCommandType, value: number): Promise<void> {
 
-  async setStatus(actionName:string, value:number):Promise<Object|undefined>{
-    return this.platform.jciHitachiAWSAPI.SetDeviceStatus(this.accessory.context.device?.ThingName || '', actionName, value);
+    const { displayName, context } = this.accessory;
+
+    this.platform.log.debug(`Accessory: '${displayName}' ${command} = ${value}`);
+
+    if (!await this.platform.jciHitachiAWSAPI.SetDeviceStatus(context.device.ThingName, command, value)) {
+      this.platform.log.warn(`'${displayName}' did not get the command ${command} = ${value}: `
+        + 'no connection to AirCloud Home right now.');
+
+      throw new this.platform.api.hap.HapStatusError(this.platform.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+    }
+
+    context.device.applyCommand(command, value);
   }
 
   async setActive(value: CharacteristicValue) {
-    this.platform.log.debug(`Accessory: setActive() for device '${this.accessory.displayName}'`);
-    
-    this.setStatus(ClimateCommandType.Power, value === this.platform.Characteristic.Active.ACTIVE ? 1 : 0);
-    this.services['Climate'].updateCharacteristic(this.platform.Characteristic.Active, value);  
+    await this.sendCommand(ClimateCommandType.Power, value === this.platform.Characteristic.Active.ACTIVE ? 1 : 0);
   }
 
   async getActive():Promise<CharacteristicValue> {       
@@ -328,21 +310,17 @@ export default class ClimateAccessory extends JciHitachiAccessory{
   }
 
   async getRotationSpeed():Promise<CharacteristicValue> {
-    return this.accessory.context.device.FanSpeed ? this.accessory.context.device.FanSpeed : 0;
+    return Math.min(this.accessory.context.device.FanSpeed ?? 0, 6);
   }
 
   async setRotationSpeed(value: CharacteristicValue) {
-    this.setStatus(ClimateCommandType.FanSpeed, value as number);
-    this.services['Climate'].updateCharacteristic(this.platform.Characteristic.RotationSpeed, value);
+    // The slider always has every speed (0-6), so existing scenes keep working; a unit
+    // without the top ones runs at its highest instead of ignoring the command.
+    await this.sendCommand(ClimateCommandType.FanSpeed, Math.min(value as number, this.accessory.context.device.FanSpeedMax));
   }
 
   async setQuickMode(value: CharacteristicValue) {
-
-    this.platform.log.debug(`Accessory: setQuickMode() for device '${this.accessory.displayName}' to ${value}}`);
-
-    this.setStatus(ClimateCommandType.QuickMode, value ? 1 : 0);
-    this.services['QuickMode'].updateCharacteristic(this.platform.Characteristic.On, value);
-
+    await this.sendCommand(ClimateCommandType.QuickMode, value ? 1 : 0);
   }
 
   async getQuickMode():Promise<CharacteristicValue> {
@@ -350,20 +328,15 @@ export default class ClimateAccessory extends JciHitachiAccessory{
   }
 
   async setCleanSwitch(value: CharacteristicValue) {
-    
-    this.platform.log.debug(`Accessory: setCleanSwitch() for device '${this.accessory.displayName}' to ${value}}`);
-
-    this.setStatus(ClimateCommandType.CleanSwitch, value ? 1 : 0);
-    this.services['CleanSwitch'].updateCharacteristic(this.platform.Characteristic.On, value);
-   
+    await this.sendCommand(ClimateCommandType.CleanSwitch, value ? 1 : 0);
   }
-  
+
   async getCleanSwitch():Promise<CharacteristicValue> {
     return this.accessory.context.device.CleanSwitch;
   }
 
   async getCleanNotification():Promise<CharacteristicValue> {
-    return this.accessory.context.device.CleanNotification;
+    return this.accessory.context.device.CleanNotification ? 1 : 0;
   }
 
   private get autoCleanEnabled(): boolean {
@@ -379,6 +352,29 @@ export default class ClimateAccessory extends JciHitachiAccessory{
     const config = this.platform.platformConfig;
     const device = config.devices?.find(d => d.thingName === this.accessory.context.device.ThingName);
     return (device?.[option] ?? config[option]) !== false;
+  }
+
+  private addSwitch(name: string, subtype: string): Service {
+    const service = this.accessory.getServiceById(this.platform.Service.Switch, subtype)
+      || this.accessory.addService(this.platform.Service.Switch, name, subtype);
+
+    service.setCharacteristic(this.platform.Characteristic.Name, name);
+    this.setDefaultConfiguredName(service, name);
+
+    return service;
+  }
+
+  // ConfiguredName is what the Home app shows and where it stores a rename. Only fill it
+  // in once, otherwise every restart would undo the name the user chose.
+  private setDefaultConfiguredName(service: Service, name: string) {
+    const { ConfiguredName } = this.platform.Characteristic;
+
+    if (!service.testCharacteristic(ConfiguredName)) {
+      service.addOptionalCharacteristic(ConfiguredName);
+    }
+    if (!service.getCharacteristic(ConfiguredName).value) {
+      service.setCharacteristic(ConfiguredName, name);
+    }
   }
 
   // Drops a service restored from the accessory cache once its option is turned off.
@@ -439,14 +435,15 @@ export default class ClimateAccessory extends JciHitachiAccessory{
     this.cancelAutoClean();
     this._autoCleanTimeout = setTimeout(() => {
       this._autoCleanTimeout = undefined;
-      this.runAutoClean();
+      // sendCommand() already logged why the wash could not be started.
+      this.runAutoClean().catch(() => {});
     }, AUTO_CLEAN_DELAY);
 
     this.platform.log.debug(`Accessory: '${this.accessory.displayName}' turned off; checking for a pending `
       + `凍結洗淨 in ${AUTO_CLEAN_DELAY / 60000} minutes.`);
   }
 
-  private runAutoClean() {
+  private async runAutoClean() {
 
     const device = this.accessory.context.device;
 
@@ -468,7 +465,7 @@ export default class ClimateAccessory extends JciHitachiAccessory{
     this.platform.log.info(`Accessory: '${this.accessory.displayName}' has been off for `
       + `${AUTO_CLEAN_DELAY / 60000} minutes with a pending clean notification; triggering 凍結洗淨 automatically.`);
 
-    this.setStatus(ClimateCommandType.CleanSwitch, 1);
+    await this.sendCommand(ClimateCommandType.CleanSwitch, 1);
     this.services['CleanSwitch']?.updateCharacteristic(this.platform.Characteristic.On, true);
   }
 
@@ -484,150 +481,72 @@ export default class ClimateAccessory extends JciHitachiAccessory{
 
   async getCurrentHeaterCoolerState():Promise<CharacteristicValue> {
 
-    const currentTemperature = await this.getStatus(ClimateCommandType.CurrentTemperature) || 0;
-    const setTemperature = await this.getStatus(ClimateCommandType.TargetTemperature) || 0;
-    const currentMode = await this.getStatus(ClimateCommandType.Mode) || 0;
+    const { CurrentHeaterCoolerState } = this.platform.Characteristic;
+    const { SwitchOn, Mode, IndoorTemperature, TemperatureSetting } = this.accessory.context.device;
 
-    switch (currentMode) 
-    {
-      // Auto
-      case ClimateMode.Auto:
-        // Set target state and current state (based on current temperature)
-        this.services['Climate'].updateCharacteristic(
-          this.platform.Characteristic.TargetHeaterCoolerState,
-          this.platform.Characteristic.TargetHeaterCoolerState.AUTO,
-        );
-
-        if (currentTemperature < setTemperature) {
-          this.services['Climate'].getCharacteristic(this.platform.Characteristic.CurrentHeaterCoolerState)
-            .updateValue(this.platform.Characteristic.CurrentHeaterCoolerState.HEATING);
-        } else if (currentTemperature > setTemperature) {
-          this.services['Climate'].getCharacteristic(this.platform.Characteristic.CurrentHeaterCoolerState)
-            .updateValue(this.platform.Characteristic.CurrentHeaterCoolerState.COOLING);
-        } else {
-          this.services['Climate'].getCharacteristic(this.platform.Characteristic.CurrentHeaterCoolerState)
-            .updateValue(this.platform.Characteristic.CurrentHeaterCoolerState.IDLE);
-        }
-        break;
-
-      // Heat
-      case ClimateMode.Heat:
-        this.services['Climate'].updateCharacteristic(
-          this.platform.Characteristic.TargetHeaterCoolerState,
-          this.platform.Characteristic.TargetHeaterCoolerState.HEAT,
-        );
-
-        if (currentTemperature < setTemperature) {
-          this.services['Climate'].getCharacteristic(this.platform.Characteristic.CurrentHeaterCoolerState)
-            .updateValue(this.platform.Characteristic.CurrentHeaterCoolerState.HEATING);
-        } else {
-          this.services['Climate'].getCharacteristic(this.platform.Characteristic.CurrentHeaterCoolerState)
-            .updateValue(this.platform.Characteristic.CurrentHeaterCoolerState.IDLE);
-        }
-        break;
-
-      // Cool
-      case ClimateMode.Cool:
-        this.services['Climate'].updateCharacteristic(
-          this.platform.Characteristic.TargetHeaterCoolerState,
-          this.platform.Characteristic.TargetHeaterCoolerState.COOL,
-        );
-
-        if (currentTemperature > setTemperature) {
-          this.services['Climate'].getCharacteristic(this.platform.Characteristic.CurrentHeaterCoolerState)
-            .updateValue(this.platform.Characteristic.CurrentHeaterCoolerState.COOLING);
-        } else {
-          this.services['Climate'].getCharacteristic(this.platform.Characteristic.CurrentHeaterCoolerState)
-            .updateValue(this.platform.Characteristic.CurrentHeaterCoolerState.IDLE);
-        }
-        break;
-
-      // Dry (Dehumidifier)
-      case ClimateMode.Dry:
-        this.services['Climate'].getCharacteristic(this.platform.Characteristic.CurrentHeaterCoolerState)
-          .updateValue(this.platform.Characteristic.CurrentHeaterCoolerState.IDLE);
-          this.services['Climate'].updateCharacteristic(
-          this.platform.Characteristic.TargetHeaterCoolerState,
-
-          this.platform.Characteristic.TargetHeaterCoolerState.AUTO,
-        );
-        break;
-
-      // Fan
-      case ClimateMode.FanOnly:
-        this.services['Climate'].getCharacteristic(this.platform.Characteristic.CurrentHeaterCoolerState)
-          .updateValue(this.platform.Characteristic.CurrentHeaterCoolerState.IDLE);
-          this.services['Climate'].updateCharacteristic(
-          this.platform.Characteristic.TargetHeaterCoolerState,
-
-          this.platform.Characteristic.TargetHeaterCoolerState.AUTO,
-        );
-        break;
-
-      default:
-        this.platform.log.error(
-          `Unknown TargetHeaterCoolerState state: '${this.accessory.displayName}' '${currentMode}'`);
-        break;
+    if (!SwitchOn) {
+      return CurrentHeaterCoolerState.INACTIVE;
     }
-    return this.services['Climate'].getCharacteristic(this.platform.Characteristic.CurrentHeaterCoolerState).value
-      ?? this.platform.Characteristic.CurrentHeaterCoolerState.INACTIVE;
 
+    if (IndoorTemperature !== undefined && TemperatureSetting !== undefined) {
+      if (IndoorTemperature < TemperatureSetting && (Mode === ClimateMode.Heat || Mode === ClimateMode.Auto)) {
+        return CurrentHeaterCoolerState.HEATING;
+      }
+      if (IndoorTemperature > TemperatureSetting && (Mode === ClimateMode.Cool || Mode === ClimateMode.Auto)) {
+        return CurrentHeaterCoolerState.COOLING;
+      }
+    }
+
+    return CurrentHeaterCoolerState.IDLE;
   }
 
-  async setCoolingThresholdTemperature(value: CharacteristicValue) {
+  // Every characteristic that can be set also needs an onGet: without one, a failed write
+  // makes HAP answer all later reads with an error until the next status update.
+  async getTargetHeaterCoolerState():Promise<CharacteristicValue> {
 
-    this.platform.log.debug(`Accessory: setCoolingThresholdTemperature() for device '${this.accessory.displayName}'`);
+    const { TargetHeaterCoolerState } = this.platform.Characteristic;
 
-    const threshold:number = +value;
-
-    this.setStatus(ClimateCommandType.TargetTemperature, threshold);
-
-    this.services['Climate'].getCharacteristic(this.platform.Characteristic.CoolingThresholdTemperature)
-      .updateValue(value);
+    switch (this.accessory.context.device.Mode) {
+      case undefined:
+        // Not reported yet: keep what HomeKit has.
+        return this.services['Climate'].getCharacteristic(TargetHeaterCoolerState).value ?? TargetHeaterCoolerState.AUTO;
+      case ClimateMode.Cool:
+        return TargetHeaterCoolerState.COOL;
+      case ClimateMode.Heat:
+        return TargetHeaterCoolerState.HEAT;
+      default:
+        // HomeKit has no Dry or Fan-only mode; Auto is the closest.
+        return TargetHeaterCoolerState.AUTO;
+    }
   }
 
-  async setHeatingThresholdTemperature(value: CharacteristicValue) {
+  // A unit has a single target temperature, which HomeKit sets through either threshold.
+  async setTargetTemperature(value: CharacteristicValue) {
+    await this.sendCommand(ClimateCommandType.TargetTemperature, +value);
+  }
 
-    this.platform.log.debug(`Accessory: setHeatingThresholdTemperature() for device '${this.accessory.displayName}'`);
+  async getTargetTemperature():Promise<CharacteristicValue> {
 
-    const threshold:number = +value;
+    const { TemperatureSetting, IndoorTemperature, TemperatureSettingMin, TemperatureSettingMax } = this.accessory.context.device;
 
-    this.setStatus(ClimateCommandType.TargetTemperature, threshold);
+    if (TemperatureSetting !== undefined && TemperatureSetting >= TemperatureSettingMin && TemperatureSetting <= TemperatureSettingMax) {
+      return TemperatureSetting;
+    }
 
-    this.services['Climate'].getCharacteristic(this.platform.Characteristic.HeatingThresholdTemperature)
-      .updateValue(value);
+    // Without a usable set temperature show the indoor one, kept inside the settable range
+    // because HomeKit rejects anything else.
+    return Math.min(Math.max(IndoorTemperature ?? TemperatureSettingMin, TemperatureSettingMin), TemperatureSettingMax);
   }
 
   async setTargetHeaterCoolerState(value: CharacteristicValue) {
 
-    this.platform.log.debug(`Accessory: setTargetHeaterCoolerState() for device '${this.accessory.displayName}'`);
+    const { TargetHeaterCoolerState } = this.platform.Characteristic;
 
-    let mode = ClimateMode.Auto;
+    const mode = value === TargetHeaterCoolerState.COOL ? ClimateMode.Cool
+      : value === TargetHeaterCoolerState.HEAT ? ClimateMode.Heat
+        : ClimateMode.Auto;
 
-    switch (value) {
-      case this.platform.Characteristic.TargetHeaterCoolerState.AUTO:
-        mode = ClimateMode.Auto;
-        break;
-
-      case this.platform.Characteristic.TargetHeaterCoolerState.COOL:
-        mode = ClimateMode.Cool;
-        break;
-
-      case this.platform.Characteristic.TargetHeaterCoolerState.HEAT:
-        mode = ClimateMode.Heat;
-        break;
-
-      
-      default:
-        this.platform.log.error('Unknown TargetHeaterCoolerState', value );
-        return;
-    }
-
-
-    this.setStatus(ClimateCommandType.Mode, mode);
-
-    this.services['Climate'].getCharacteristic(this.platform.Characteristic.TargetHeaterCoolerState)
-      .updateValue(value);
+    await this.sendCommand(ClimateCommandType.Mode, mode);
   }
 
 
@@ -673,21 +592,15 @@ export default class ClimateAccessory extends JciHitachiAccessory{
       this.appliedTemperatureMax = temperatureMax;
     }
 
-    let temperatureSetting:number = this.accessory.context.device.TemperatureSetting || 0;
-    
-    if(temperatureSetting > this.accessory.context.device.TemperatureSettingMax || temperatureSetting < this.accessory.context.device.TemperatureSettingMin){
-      temperatureSetting = this.accessory.context.device.IndoorTemperature || this.accessory.context.device.TemperatureSettingMin;
-    }      
+    const targetTemperature = await this.getTargetTemperature();
+    const accessoryInformation = this.accessory.getService(this.platform.Service.AccessoryInformation);
 
-
-    this.accessory.getService(this.platform.Service.AccessoryInformation)
-    ?.setCharacteristic(
+    accessoryInformation?.updateCharacteristic(
       this.platform.Characteristic.Model,
       this.accessory.context.device.Model || 'Unknown',
     );
 
-    this.accessory.getService(this.platform.Service.AccessoryInformation)
-    ?.setCharacteristic(
+    accessoryInformation?.updateCharacteristic(
       this.platform.Characteristic.FirmwareRevision,
       this.accessory.context.device.FirmwareVersion || '0',
     );
@@ -709,17 +622,33 @@ export default class ClimateAccessory extends JciHitachiAccessory{
 
     this.services['Climate'].updateCharacteristic(
       this.platform.Characteristic.CoolingThresholdTemperature,
-      temperatureSetting
+      targetTemperature
     );
 
     this.services['Climate'].updateCharacteristic(
       this.platform.Characteristic.HeatingThresholdTemperature,
-      temperatureSetting
+      targetTemperature
     );
 
     this.services['Climate'].updateCharacteristic(
-      this.platform.Characteristic.CurrentHeaterCoolerState, 
+      this.platform.Characteristic.CurrentHeaterCoolerState,
       await this.getCurrentHeaterCoolerState()
+    );
+
+    this.services['Climate'].updateCharacteristic(
+      this.platform.Characteristic.TargetHeaterCoolerState,
+      await this.getTargetHeaterCoolerState()
+    );
+
+    this.services['Climate'].updateCharacteristic(
+      this.platform.Characteristic.RotationSpeed,
+      await this.getRotationSpeed()
+    );
+
+    // Pushed, not only answered on request: this is what makes the Home app notify.
+    this.services['LeakSensor']?.updateCharacteristic(
+      this.platform.Characteristic.LeakDetected,
+      await this.getCleanNotification()
     );
 
     this.services['HumiditySensor']?.updateCharacteristic(
@@ -743,16 +672,9 @@ export default class ClimateAccessory extends JciHitachiAccessory{
     );
 
 
-    if(this.platform.jciHitachiAWSAPI.isHost){
+    this.services['QuickMode']?.updateCharacteristic(this.platform.Characteristic.On, !!this.accessory.context.device.QuickMode);
+    this.services['CleanSwitch']?.updateCharacteristic(this.platform.Characteristic.On, !!this.accessory.context.device.CleanSwitch);
 
-      this.services['QuickMode'].updateCharacteristic(this.platform.Characteristic.On, this.accessory.context.device.QuickMode || 0);
-      this.services['CleanSwitch']?.updateCharacteristic(this.platform.Characteristic.On, this.accessory.context.device.CleanSwitch || 0);
-
-    }
-
-  
   }
-
-
 
 }
