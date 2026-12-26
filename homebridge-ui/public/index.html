@@ -15,6 +15,17 @@
      lean on currentColor/opacity, with body.dark-mode overrides where not. -->
 <style>
   body.dark-mode .text-muted { color: inherit !important; opacity: 0.7; }
+  body.dark-mode .form-control { background-color: #1f1f1f; border-color: #565b60; color: #f1f3f5; color-scheme: dark; }
+  body.dark-mode .form-control:focus { border-color: #6ea8fe; }
+  body.dark-mode .form-control::placeholder { color: #adb5bd; opacity: 0.7; }
+  /* Status lines take no space while empty but are never display: none, or screen
+     readers would miss the first message. */
+  .jhp-status { font-size: 12.5px; line-height: 1.5; opacity: 0.75; }
+  .jhp-status:not(:empty) { margin-bottom: 8px; }
+  .jhp-status.is-error { color: #b02a37; opacity: 1; overflow-wrap: anywhere; }
+  body.dark-mode .jhp-status.is-error { color: #ff9aa2; }
+  /* Last thing on the page, so it sits right above Config UI X's Save button. */
+  .jhp-unsaved:not(:empty) { padding: 8px 12px; border: 1px solid #e0a800; border-radius: 8px; background: rgba(255, 193, 7, 0.12); font-size: 12.5px; line-height: 1.5; }
   .jhp-opts { border: 1px solid #dee2e6; border-radius: 8px; }
   .jhp-opt { display: flex; gap: 12px; padding: 10px 12px; align-items: flex-start; }
   .jhp-opt + .jhp-opt { border-top: 1px solid #dee2e6; }
@@ -24,6 +35,8 @@
   .jhp-opt-title { font-weight: 600; font-size: 13px; }
   .jhp-opt-desc { font-size: 12px; opacity: 0.7; line-height: 1.5; margin-top: 1px; }
   .jhp-sw { position: relative; display: inline-block; flex-shrink: 0; margin: 2px 0 0; }
+  /* The label takes the click, so this makes the target taller than the 20px track. */
+  .jhp-sw::before { content: ""; position: absolute; inset: -10px -8px; }
   .jhp-sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
   .jhp-sw .jhp-track { display: block; width: 36px; height: 20px; border-radius: 10px; background: #adb5bd; position: relative; transition: background 0.15s; }
   .jhp-sw .jhp-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
@@ -113,7 +126,7 @@
   <div class="card-body">
     <h5 class="card-title" data-i18n="devicesTitle"></h5>
     <p class="card-text text-muted small mb-2" data-i18n="devicesIntro"></p>
-    <div id="deviceStatus" class="text-muted small mb-2" role="status"></div>
+    <div id="deviceStatus" class="jhp-status" role="status"></div>
     <div id="deviceList" class="jhp-opts mb-2" hidden></div>
     <button type="button" class="btn btn-primary btn-sm m-0" id="btnRefresh" data-i18n="refresh"></button>
     <p class="card-text text-muted small mt-2 mb-0" data-i18n="devicesNote"></p>
@@ -171,6 +184,8 @@
   <p class="jhp-support-note" data-i18n="supportNote"></p>
 </div>
 
+<div id="jhpUnsaved" class="jhp-unsaved" role="status"></div>
+
 </div>
 
 <script>
@@ -207,14 +222,15 @@
       noDevices: 'This account has no devices. Add your air conditioners in the AirCloud Home app first.',
       tokenCached: ' (using the saved sign-in)',
       tokenFresh: ' (signed in and saved the sign-in)',
-      loadFailed: 'Couldn\'t load the device list.',
-      loadFailedTitle: 'Couldn\'t load devices',
+      loadFailed: 'Couldn\'t load the device list: {detail}',
       unsaved: 'Not saved yet: select Save below, then restart Homebridge.',
       configWriteFailed: 'Couldn\'t update the settings',
       err_emailRequired: 'Enter your email first.',
+      err_passwordRequired: 'Enter your password, then reload the device list.',
+      err_network: 'Couldn\'t reach the AirCloud Home cloud. Check this Homebridge\'s internet connection, or try again later: {detail}',
       err_tokenExpired: 'The saved sign-in has expired. Enter your password and reload the device list.',
       err_loginFailed: 'Sign-in failed: {detail}',
-      err_loginRejected: 'Sign-in failed. Check your email and password.',
+      err_loginRejected: 'AirCloud Home didn\'t accept this email and password. Check them, and make sure you can sign in to the AirCloud Home app and have accepted its latest terms.',
       err_deviceListFailed: 'Couldn\'t get the device list: {detail}',
       type1: 'Air conditioner',
       type2: 'Dehumidifier',
@@ -258,14 +274,15 @@
       noDevices: '這個帳號沒有任何裝置。請先在 AirCloud Home App 加入冷氣。',
       tokenCached: '（使用已記住的登入 Token）',
       tokenFresh: '（已重新登入並記住 Token）',
-      loadFailed: '載入裝置清單失敗。',
-      loadFailedTitle: '載入裝置失敗',
+      loadFailed: '載入裝置清單失敗：{detail}',
       unsaved: '尚未儲存：請按下方「儲存」，再重啟 Homebridge。',
       configWriteFailed: '更新設定失敗',
       err_emailRequired: '請先填寫 Email。',
+      err_passwordRequired: '請填寫密碼，再重新整理裝置清單。',
+      err_network: '連不上 AirCloud Home 雲端。請檢查這台 Homebridge 的網路連線，或稍後再試：{detail}',
       err_tokenExpired: '登入 Token 已失效，請填寫密碼後再重新整理裝置清單。',
       err_loginFailed: '登入失敗：{detail}',
-      err_loginRejected: '登入失敗，請確認 Email 與密碼。',
+      err_loginRejected: 'AirCloud Home 不接受這組 Email 和密碼。請確認有沒有打錯，並確定能登入 AirCloud Home App、也已同意最新的使用條款。',
       err_deviceListFailed: '無法取得裝置清單：{detail}',
       type1: '冷氣',
       type2: '除濕機',
@@ -309,14 +326,15 @@
       noDevices: 'このアカウントにはデバイスがありません。先に AirCloud Home アプリでエアコンを登録してください。',
       tokenCached: '（保存済みのサインインを使用）',
       tokenFresh: '（サインインして保存しました）',
-      loadFailed: 'デバイス一覧を読み込めませんでした。',
-      loadFailedTitle: 'デバイスを読み込めません',
+      loadFailed: 'デバイス一覧を読み込めませんでした：{detail}',
       unsaved: 'まだ保存されていません。下の「保存」を押してから Homebridge を再起動してください。',
       configWriteFailed: '設定を更新できませんでした',
       err_emailRequired: '先にメールアドレスを入力してください。',
+      err_passwordRequired: 'パスワードを入力して、デバイス一覧を再読み込みしてください。',
+      err_network: 'AirCloud Home のクラウドに接続できません。この Homebridge のインターネット接続を確認するか、あとでもう一度お試しください：{detail}',
       err_tokenExpired: '保存したサインインの有効期限が切れました。パスワードを入力して、デバイス一覧を再読み込みしてください。',
       err_loginFailed: 'サインインできませんでした：{detail}',
-      err_loginRejected: 'サインインできませんでした。メールアドレスとパスワードを確認してください。',
+      err_loginRejected: 'このメールアドレスとパスワードではサインインできませんでした。入力内容を確認し、AirCloud Home アプリにサインインできること、最新の利用規約に同意済みであることも確認してください。',
       err_deviceListFailed: 'デバイス一覧を取得できませんでした：{detail}',
       type1: 'エアコン',
       type2: '除湿機',
@@ -386,6 +404,8 @@
   const debugInput = document.getElementById('jhpDebug');
   const statusEl = document.getElementById('deviceStatus');
   const listEl = document.getElementById('deviceList');
+  const unsavedEl = document.getElementById('jhpUnsaved');
+  const refreshButton = document.getElementById('btnRefresh');
 
   // ThingNames to skip, and per-device show* entries keyed by ThingName.
   // Entries for devices that are not listed right now (e.g. temporarily removed
@@ -396,8 +416,12 @@
   const showDefaults = {};
   // Devices on the account, from the last successful /devices request.
   let devices = [];
+  // Set once the email or password is edited, so the next load signs in with the
+  // password instead of the saved token and shows whether it is right.
+  let credentialsEdited = false;
 
-  function setStatus(text) {
+  function setStatus(text, isError) {
+    statusEl.classList.toggle('is-error', !!isError);
     statusEl.textContent = text;
   }
 
@@ -405,6 +429,7 @@
   // presses Save). Writes are chained so fast typing can't reorder them.
   let pendingWrite = Promise.resolve();
   function sync() {
+    unsavedEl.textContent = t('unsaved');
     pendingWrite = pendingWrite.then(async () => {
       const configs = await homebridge.getPluginConfig();
       if (configs.length === 0) {
@@ -509,7 +534,11 @@
     const main = el('div', 'jhp-dev-main');
     main.appendChild(el('div', 'jhp-dev-name', name));
     const meta = el('div', 'jhp-dev-meta', `${type}${supported ? '' : ` · ${t('unsupported')}`} · `);
-    meta.appendChild(el('span', 'jhp-mono', device.thingName));
+    // Every ThingName on an account starts with the same long account ID; the rest is
+    // enough to tell units apart, and the full one is in the tooltip.
+    const id = el('span', 'jhp-mono', device.thingName.split('_').pop());
+    id.title = device.thingName;
+    meta.appendChild(id);
     main.appendChild(meta);
     head.appendChild(main);
 
@@ -563,6 +592,9 @@
       listEl.appendChild(renderDevice(device));
     }
     listEl.hidden = devices.length === 0;
+    // Loading the list is the next step only until there is one; after that Save is.
+    refreshButton.classList.toggle('btn-primary', devices.length === 0);
+    refreshButton.classList.toggle('btn-outline-secondary', devices.length > 0);
 
     if (focusKey) {
       const target = Array.from(listEl.querySelectorAll('[data-focus]')).find((node) => node.dataset.focus === focusKey);
@@ -575,24 +607,32 @@
   function changed() {
     sync();
     renderDevices();
-    setStatus(t('unsaved'));
   }
 
   async function loadDevices() {
     const email = emailInput.value.trim();
+
+    if (refreshButton.disabled) {
+      return;
+    }
 
     if (!email) {
       setStatus(t('needEmail'));
       return;
     }
 
-    homebridge.showSpinner();
+    // Not Config UI X's spinner: it covers the page, and a slow cloud would keep the
+    // account fields out of reach.
+    refreshButton.disabled = true;
     setStatus(t('loading'));
+    const checkPassword = credentialsEdited;
+    credentialsEdited = false;
 
     try {
       const resp = await homebridge.request('/devices', {
         email: email,
         password: passwordInput.value,
+        checkPassword: checkPassword,
       });
 
       devices = resp.devices;
@@ -603,13 +643,13 @@
     } catch (e) {
       // The server sends a code to translate; its English message is the fallback.
       const code = e && e.error && e.error.code;
-      const message = code && I18N.en['err_' + code]
+      // Stays on the page, unlike a toast, until the next try.
+      setStatus(code && I18N.en['err_' + code]
         ? t('err_' + code, { detail: e.error.detail || '' })
-        : (e && e.message) || String(e);
-      setStatus(t('loadFailed'));
-      homebridge.toast.error(message, t('loadFailedTitle'));
+        : t('loadFailed', { detail: (e && e.message) || String(e) }), true);
+      credentialsEdited = credentialsEdited || checkPassword;
     } finally {
-      homebridge.hideSpinner();
+      refreshButton.disabled = false;
     }
   }
 
@@ -642,6 +682,16 @@
   for (const input of [emailInput, passwordInput, nameInput]) {
     input.addEventListener('input', sync);
   }
+  for (const input of [emailInput, passwordInput]) {
+    input.addEventListener('input', () => {
+      credentialsEdited = true;
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing) {
+        loadDevices();
+      }
+    });
+  }
   for (const input of [autoCleanInput, debugInput]) {
     input.addEventListener('change', sync);
   }
@@ -662,9 +712,7 @@
     document.getElementById('jhpAdvChevron').innerHTML = open ? '&#9662;' : '&#9656;';
   });
 
-  document.getElementById('btnRefresh').addEventListener('click', () => {
-    loadDevices();
-  });
+  refreshButton.addEventListener('click', loadDevices);
 
   loadDevices();
 })();

@@ -6,11 +6,20 @@ const { HomebridgePluginUiServer, RequestError } = require('@homebridge/plugin-u
 
 // Reuse the compiled HTTP/auth layer of the plugin. Fetching the device list only
 // needs Cognito login + GetAllDevice (plain HTTPS) - no MQTT connection.
-const { JciHitachiAWSCognitoConnection, GetAllDevice } = require('../dist/jci-hitachi-connections');
+const { JciHitachiAWSCognitoConnection, GetAllDevice, isBadCredentialsError } = require('../dist/jci-hitachi-connections');
 const JciHitachiPlatformLogger = require('../dist/logger').default;
 
 // Errors carry a `code` that the settings page translates into the Homebridge UI
 // language; the English message is only a fallback.
+function toRequestError(e, code, message) {
+    // No response at all: DNS, connection refused, timeout...
+    if (e && e.isAxiosError && !e.response) {
+        return new RequestError(`Could not reach AirCloud Home: ${e.message}`, { status: 502, code: 'network', detail: e.message });
+    }
+    const detail = (e && e.response && e.response.data && e.response.data.message) || (e && e.message) || String(e);
+    return new RequestError(`${message}: ${detail}`, { status: 502, code: code, detail: detail });
+}
+
 class JciHitachiUiServer extends HomebridgePluginUiServer {
 
     constructor() {
@@ -64,8 +73,10 @@ class JciHitachiUiServer extends HomebridgePluginUiServer {
         let tokens;
         let usedCachedToken = false;
 
-        // 1. Try the remembered refresh token first (REFRESH_TOKEN_AUTH).
-        const cachedTokens = this.loadCachedTokens(email);
+        // 1. Try the remembered refresh token first (REFRESH_TOKEN_AUTH), unless the
+        // email or password was just edited: the token would load the list even with a
+        // wrong password, and the plugin itself would then fail to sign in.
+        const cachedTokens = payload && payload.checkPassword ? undefined : this.loadCachedTokens(email);
         if (cachedTokens) {
             try {
                 tokens = await (new JciHitachiAWSCognitoConnection(email, '', cachedTokens, this.log)).login(true);
@@ -78,13 +89,17 @@ class JciHitachiUiServer extends HomebridgePluginUiServer {
         // 2. Fall back to a password login.
         if (!tokens) {
             if (!password) {
-                throw new RequestError('The saved login has expired. Enter your password and reload the list.', { status: 401, code: 'tokenExpired' });
+                throw cachedTokens
+                    ? new RequestError('The saved login has expired. Enter your password and reload the list.', { status: 401, code: 'tokenExpired' })
+                    : new RequestError('Enter your password first.', { status: 400, code: 'passwordRequired' });
             }
             try {
                 tokens = await (new JciHitachiAWSCognitoConnection(email, password, undefined, this.log)).login(false);
             } catch (e) {
-                const detail = (e && e.response && e.response.data && e.response.data.message) || (e && e.message) || String(e);
-                throw new RequestError(`Sign-in failed: ${detail}`, { status: 401, code: 'loginFailed', detail: detail });
+                if (isBadCredentialsError(e)) {
+                    throw new RequestError('Sign-in failed. Check your email and password.', { status: 401, code: 'loginRejected' });
+                }
+                throw toRequestError(e, 'loginFailed', 'Sign-in failed');
             }
         }
 
@@ -98,8 +113,7 @@ class JciHitachiUiServer extends HomebridgePluginUiServer {
         try {
             thingDict = await (new GetAllDevice(tokens, this.log)).get_data();
         } catch (e) {
-            const detail = (e && e.message) || String(e);
-            throw new RequestError(`Could not load the device list: ${detail}`, { status: 502, code: 'deviceListFailed', detail: detail });
+            throw toRequestError(e, 'deviceListFailed', 'Could not load the device list');
         }
 
         const things = thingDict.getAllThings();
