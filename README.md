@@ -33,7 +33,7 @@ Your devices must be registered and working in the vendor app before this plugin
 ## Requirements
 
 - Homebridge `^1.6.0` or `^2.0.0-beta.0`
-- Node.js 18, 20, 22 or 24
+- Node.js 22 (22.12 or later), 24 or 26
 
 ## Installation
 
@@ -97,7 +97,7 @@ The password of your account.
 Optional:
 
 * `ignoredDevices` (array of strings):
-`ThingName`s of devices that should not be exposed to HomeKit. The easiest way to manage this list is through the plugin settings UI in Homebridge Config UI X: it shows all devices on your account (remembering the login token between visits) and lets you tick the ones to skip. Restart Homebridge after changing the list.
+`ThingName`s of devices that should not be exposed to HomeKit. The easiest way to manage this list is through the plugin settings UI in Homebridge Config UI X: it shows all devices on your account (remembering the login token between visits), each with a switch that adds it to HomeKit or leaves it out. Restart Homebridge after changing the list.
 
 * `autoCleanWhenPowerOff` (boolean):
 The initial state of each device's 自動凍結洗淨 switch (see [Automatic frost wash](#automatic-frost-wash)). Once a switch has been toggled in the Home app, the switch state is kept and this option no longer affects that device. Requires the host (owner) account — see above.
@@ -117,7 +117,7 @@ Per-device overrides of the three `show*` options above, each entry identified b
 Turning one of the `show*` options off removes that service from HomeKit after a restart, along with any automations that use it; turning it back on adds it as a new service, so those automations have to be set up again.
 
 * `debugMode` (boolean):
-If `true`, the plugin will print debugging information to the Homebridge log.
+If `true`, the plugin will print debugging information to the Homebridge log (Homebridge itself doesn't need to run in debug mode). The account's email, the home's coordinates and the Wi-Fi name are left out.
 
 ## What appears in the Home app
 
@@ -137,8 +137,9 @@ Details:
 
 - **Modes.** HomeKit can set Auto, Cool and Heat. Dry and Fan-only can still be selected from the IR remote or vendor app; the plugin reflects them as the closest HomeKit state.
 - **Target temperature** uses the range reported by the device itself (typically 16–32 °C) in 1 °C steps.
-- **Fan speed** is mapped to the rotation-speed slider in seven steps: 0 Auto, 1 Silent, 2 Low, 3 Medium, 4 High, 5 Rapid, 6 Express.
-- **Current heating/cooling state** (heating / cooling / idle) is derived by comparing the indoor temperature with the set temperature for the active mode.
+- **Fan speed** is mapped to the rotation-speed slider in seven steps: 0 Auto, 1 Silent, 2 Low, 3 Medium, 4 High, 5 Rapid, 6 Express. On a unit without the top speeds, those steps select its highest one.
+- **Current heating/cooling state** (heating / cooling / idle) is derived by comparing the indoor temperature with the set temperature for the active mode; it is inactive while the unit is off.
+- **Names.** Switches and the 凍結洗淨通知 sensor can be renamed in the Home app; the plugin only sets their name once.
 
 ### Automatic frost wash
 
@@ -156,7 +157,7 @@ Switching the unit back on within those five minutes, or turning the 自動凍�
 
 - If you run into login errors despite using the correct login details, make sure you accepted the latest terms and conditions after logging into the Jci Hitachi app.
 
-- During vendor cloud maintenance the plugin will log connection failures and keep retrying automatically; it reconnects on its own once the service is back. No restart is required.
+- During vendor cloud maintenance the plugin will log connection failures and keep retrying automatically; it reconnects on its own once the service is back. No restart is required. Until then the Home app keeps showing the last known state, and changing something fails (*No Response*) instead of being silently lost.
 
 - If the plugin affects the general responsiveness and reliability of your Homebridge setup, you can run it as an isolated [child bridge](https://github.com/homebridge/homebridge/wiki/Child-Bridges).
 
