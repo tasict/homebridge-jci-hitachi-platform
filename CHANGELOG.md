@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-31
+
 ### Added
 
 - Matter support (beta): air conditioners can be published over Matter, for the Home app and other apps that support Matter, instead of or next to HomeKit. It includes fan speed, humidity, air quality, the frost wash notification and the 快速運轉, 凍結洗淨 and 自動凍結洗淨 switches, each as an accessory of its own. Requires Homebridge 2.5.1 or later; without it everything stays on HomeKit.
@@ -231,7 +233,8 @@ First tagged release.
 
 - Connection issue from the initial version.
 
-[Unreleased]: https://github.com/tasict/homebridge-jci-hitachi-platform/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/tasict/homebridge-jci-hitachi-platform/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/tasict/homebridge-jci-hitachi-platform/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/tasict/homebridge-jci-hitachi-platform/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/tasict/homebridge-jci-hitachi-platform/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/tasict/homebridge-jci-hitachi-platform/compare/v1.6.0...v1.7.0
