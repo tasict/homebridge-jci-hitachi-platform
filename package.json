@@ -2,7 +2,7 @@
   "name": "homebridge-jci-hitachi-platform",
   "displayName": "Homebridge Jci Hitachi Platform",
   "version": "1.8.0",
-  "description": "Homebridge platform plugin providing HomeKit support for Jci Hitachi (Hitachi Taiwan) air conditioners on the AirCloud Home cloud.",
+  "description": "Homebridge platform plugin providing HomeKit and Matter (beta) support for Jci Hitachi (Hitachi Taiwan) air conditioners on the AirCloud Home cloud.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -54,12 +54,15 @@
     "air conditioner",
     "aircloud",
     "aircloud home",
-    "supports-hap"
+    "matter",
+    "supports-hap",
+    "supports-matter"
   ],
   "dependencies": {
     "@homebridge/plugin-ui-utils": "^2.3.1",
     "aws-crt": "^1.33.6",
-    "axios": "^1.23.0"
+    "axios": "^1.23.0",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

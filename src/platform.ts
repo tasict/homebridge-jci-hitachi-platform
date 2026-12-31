@@ -4,17 +4,24 @@ import {
   Characteristic,
   DynamicPlatformPlugin,
   Logger,
+  MatterAccessory,
   PlatformAccessory,
   PlatformConfig,
   Service,
 } from 'homebridge';
 import JciHitachiAWSAPI from './jci-hitachi-aws-api';
 import { AWSThings, AWSThingDictionary } from './jci-hitachi-models';
+import ClimateUnit from './climate-unit';
 import ClimateAccessory from './accessories/climate';
+import ClimateMatterAccessory from './accessories/climate-matter';
 import JciHitachiPlatformLogger from './logger';
-import { JciHitachiAccessoryContext, JciHitachiPlatformConfig, JciHitachiAccessory } from './types';
+import { JciHitachiAccessoryContext, JciHitachiMatterContext, JciHitachiPlatformConfig, Protocol } from './types';
 import {
   LOGIN_RETRY_DELAY,
+  MATTER_MIN_HOMEBRIDGE_VERSION,
+  MATTER_REGISTER_ATTEMPTS,
+  MATTER_REGISTER_RETRY_DELAY,
+  MATTER_REGISTRATION_PAYLOAD_TIMEOUT,
   MAX_LOGIN_RETRY_DELAY,
   PLATFORM_NAME,
   PLUGIN_NAME,
@@ -25,6 +32,8 @@ const SUPPORT_DEVICE_TYPE = {
   DEHUMIDIFIER: 2,
   AIR_PURIFIER: 3
 }
+
+const wait = (milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
 /**
  * JciHitachi JciHitachiAWSAPI Platform Plugin for Homebridge
@@ -37,6 +46,18 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
   // Used to track restored cached accessories
   private readonly accessories: PlatformAccessory<JciHitachiAccessoryContext>[] = [];
 
+  // The same for Matter, by UUID: restored from the cache or registered by this run.
+  private readonly matterAccessories = new Map<string, MatterAccessory>();
+
+  // Matter is switched on for this bridge and the running Homebridge is recent enough.
+  private matterEnabled = false;
+
+  // Matter registrations and removals run one after another.
+  private matterQueue: Promise<void> = Promise.resolve();
+
+  // Units that have been handed to publishOverMatter().
+  private readonly matterUnits = new Set<ClimateUnit>();
+
   private _loginRetryTimeout: NodeJS.Timeout | undefined;
   private reconnectAttempts = 0;
   private isShuttingDown = false;
@@ -46,7 +67,7 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
 
   public platformConfig: JciHitachiPlatformConfig;
 
-  protected jciHitachiAccessoryDict:{[thingName:string]:JciHitachiAccessory} = {};
+  protected units:{[thingName:string]:ClimateUnit} = {};
 
   /**
    * This constructor is where you should parse the user config
@@ -90,7 +111,7 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
     this.api.on(APIEvent.SHUTDOWN, () => {
       this.isShuttingDown = true;
       this.clearReconnect();
-      Object.values(this.jciHitachiAccessoryDict).forEach(accessory => accessory.dispose());
+      Object.values(this.units).forEach(unit => unit.dispose());
       this.jciHitachiAWSAPI.Logout().catch(() => {});
     });
   }
@@ -107,12 +128,13 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
     // Don't dump the thing itself: it holds the coordinates of the user's home.
     this.log.debug(`NotifyCallback: '${thing.CustomDeviceName}' (${thing.ThingName})`);
 
-    const jciHitachiAccessory = this.jciHitachiAccessoryDict[thing.ThingName];
+    const unit = this.units[thing.ThingName];
 
-    if(jciHitachiAccessory !== undefined){
-      jciHitachiAccessory.updateStatus().catch((error) => {
-        this.log.error(`Could not update '${thing.CustomDeviceName}' in HomeKit: ${error}`);
+    if(unit !== undefined){
+      unit.updateStatus().catch((error) => {
+        this.log.error(`Could not update '${thing.CustomDeviceName}': ${error}`);
       });
+      this.publishOverMatter(unit);
     }
     else if(this.isSupportedDevice(thing.DeviceType) && !this.isIgnoredDevice(thing.ThingName)){
       // Only a supported-but-unregistered device (e.g. an AC added mid-session)
@@ -126,7 +148,42 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
   }
 
   async configurePlugin() {
+    this.checkMatter();
     await this.loginAndDiscoverDevices();
+  }
+
+  /**
+   * Matter needs a recent Homebridge and has to be switched on for the bridge the plugin
+   * runs on. Without it every unit is published over HomeKit, whatever its setting.
+   */
+  private checkMatter() {
+
+    const { protocol, devices } = this.platformConfig;
+    const isWanted = [protocol, ...(devices ?? []).map(device => device.protocol)]
+      .some(value => value === 'both' || value === 'matter');
+    const isRecent = this.api.versionGreaterOrEqual?.(MATTER_MIN_HOMEBRIDGE_VERSION) ?? false;
+    // With externalsOnly the bridge itself, which all the accessories are behind, isn't on Matter.
+    const isOn = (this.api.isMatterAvailable?.() ?? false) && (this.api.isMatterEnabled?.() ?? false)
+      && !(this.api.isMatterExternalsOnly?.() ?? false);
+
+    this.matterEnabled = isRecent && isOn && this.api.matter !== undefined;
+
+    if (isWanted && !this.matterEnabled) {
+      this.log.warn('Some air conditioners are set to Matter, but '
+        + (isRecent ? 'Matter is switched off for the bridge this plugin runs on. '
+          : `this needs Homebridge ${MATTER_MIN_HOMEBRIDGE_VERSION} or newer (this is ${this.api.serverVersion}). `)
+        + 'Publishing them over HomeKit instead.');
+    }
+  }
+
+  /** How a unit is published: its own setting, else the default for all units. */
+  private resolveProtocol(thingName: string): Protocol {
+    if (!this.matterEnabled) {
+      return 'hap';
+    }
+    const device = this.platformConfig.devices?.find(d => d.thingName === thingName);
+    const protocol = device?.protocol ?? this.platformConfig.protocol;
+    return protocol === 'both' || protocol === 'matter' ? protocol : 'hap';
   }
 
   async loginAndDiscoverDevices() {
@@ -251,6 +308,12 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
     this.accessories.push(accessory as PlatformAccessory<JciHitachiAccessoryContext>);
   }
 
+  /** The same for Matter accessories (Homebridge 2.x). */
+  configureMatterAccessory(accessory: MatterAccessory) {
+    this.log.info(`Loading Matter accessory '${accessory.displayName}' from cache.`);
+    this.matterAccessories.set(accessory.UUID, accessory);
+  }
+
   isSupportedDevice(deviceType:number): boolean {
 
     if(deviceType == SUPPORT_DEVICE_TYPE.CLIMATE){
@@ -315,58 +378,35 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
         // Check if an accessory with the same uuid has already been registered and restored from
         // the cached devices we stored in the `configureAccessory` method above.
         const existingAccessory = this.accessories.find(accessory => accessory.UUID === uuid);
+        const matterContext = this.getMatterContext(device.ThingName);
+
+        // Re-discovery (after a reconnect) must reuse the existing unit, otherwise every run
+        // spawns another one whose refresh setInterval is never cleared, multiplying the
+        // polling over time.
+        let unit = this.units[device.ThingName];
+
+        // Keep showing the last known state until the first status response.
+        device.inheritPayloads(unit?.device ?? existingAccessory?.context.device);
+        device.inheritPayloads({ registrationPayload: matterContext?.registration });
 
         if (existingAccessory !== undefined) {
-          // The accessory already exists
-          this.log.debug(`Restoring accessory '${existingAccessory.displayName}' `
-            + `(${device.ThingName}) from cache.`);
-
-          // Keep showing the last known state until the first status response.
-          device.inheritPayloads(existingAccessory.context.device);
-
-          // If you need to update the accessory.context then you should run
-          // `api.updatePlatformAccessories`. eg.:
           existingAccessory.context.device = device;
           this.api.updatePlatformAccessories([existingAccessory]);
-
-          // Create the accessory handler only once. Re-discovery (after a
-          // reconnect) must reuse the existing handler, otherwise every run
-          // spawns another ClimateAccessory whose refresh setInterval is
-          // never cleared, multiplying the polling over time.
-          if (this.jciHitachiAccessoryDict[device.ThingName] === undefined) {
-            const jciHitachiAccessory = this.createJciHitachiAccessory(device.DeviceType, this, existingAccessory);
-
-            if(jciHitachiAccessory !== undefined){
-              this.jciHitachiAccessoryDict[device.ThingName] = jciHitachiAccessory;
-            }
-          }
-
-        } else {
-          this.log.info(`Adding accessory '${device.CustomDeviceName}' (${device.ThingName}).`);
-          // The accessory does not yet exist, so we need to create it
-          const accessory = new this.api.platformAccessory<JciHitachiAccessoryContext>(
-            device.CustomDeviceName, uuid);
-
-          // Store a copy of the device object in the `accessory.context` property,
-          // which can be used to store any data about the accessory you may need.
-          accessory.context.device = device;
-
-          // Create the accessory handler for the newly create accessory
-          // this is imported from `platformAccessory.ts`
-          let jciHitachiAccessory = this.createJciHitachiAccessory(device.DeviceType, this, accessory);
-
-          if(jciHitachiAccessory !== undefined){
-            this.jciHitachiAccessoryDict[device.ThingName] = jciHitachiAccessory;
-          }
-
-
-          // Link the accessory to your platform
-          this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
-
-          // Track it so the next discovery run treats it as existing instead of
-          // registering the same UUID again.
-          this.accessories.push(accessory);
         }
+
+        if (unit !== undefined) {
+          unit.device = device;
+        } else {
+          unit = new ClimateUnit(this, device, existingAccessory?.context.autoClean ?? matterContext?.autoClean);
+          this.units[device.ThingName] = unit;
+
+          if (this.resolveProtocol(device.ThingName) !== 'matter') {
+            this.publishOverHomeKit(unit, uuid, existingAccessory);
+          }
+        }
+
+        unit.start();
+        this.publishOverMatter(unit);
       }
 
       // At this point, we set up all devices from JciHitachiAWSAPI, but we did not unregister
@@ -374,8 +414,25 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
       // An empty device list is far more likely a cloud problem than an account that lost every
       // unit, and removing accessories also deletes their rooms, scenes and automations.
       const isListEmpty = Object.keys(aws_thing_dict.getAllThings()).length === 0;
-      if (isListEmpty && this.accessories.length > 0) {
-        this.log.warn('AirCloud Home returned no devices. Keeping the existing accessories in HomeKit.');
+      if (isListEmpty && this.accessories.length + this.matterAccessories.size > 0) {
+        this.log.warn('AirCloud Home returned no devices. Keeping the existing accessories.');
+      }
+
+      const getRemovalReason = (thingName: string): string | undefined => {
+        if (!isListEmpty && !aws_thing_dict.hasThingName(thingName)) {
+          return 'it is no longer on the AirCloud Home account.';
+        }
+        return this.isIgnoredDevice(thingName) ? 'it is switched off in the plugin settings.' : undefined;
+      };
+
+      // Dispose the unit (stops its polling interval) and forget it. Without this, a device
+      // re-added to the account mid-session would be treated as already registered and never
+      // appear in HomeKit until a restart.
+      for (const thingName of Object.keys(this.units)) {
+        if (getRemovalReason(thingName) !== undefined) {
+          this.units[thingName].dispose();
+          delete this.units[thingName];
+        }
       }
 
       // Iterate over a copy because removals splice the array.
@@ -386,32 +443,15 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
           const thingName = cachedAccessory.context.device.ThingName
             ?? cachedAccessory.context.device.thingObject?.ThingName;
 
-          const isGone = !isListEmpty && !aws_thing_dict.hasThingName(thingName);
-
-          if (isGone || this.isIgnoredDevice(thingName)) {
-            // This cached device does not exist on the AirCloud Home account
-            // (anymore), or the user excluded it via the settings UI.
-            this.log.info(`Removing accessory '${cachedAccessory.displayName}' (${thingName}): `
-              + (isGone ? 'it is no longer on the AirCloud Home account.' : 'it is switched off in the plugin settings.'));
-
-            this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [cachedAccessory]);
-
-            // Dispose the handler (stops its polling interval) and forget the accessory.
-            // Without this, the next discovery run would unregister it again, and a
-            // device re-added to the account mid-session would be treated as already
-            // registered and never appear in HomeKit until a restart.
-            if (this.jciHitachiAccessoryDict[thingName] !== undefined) {
-              this.jciHitachiAccessoryDict[thingName].dispose();
-              delete this.jciHitachiAccessoryDict[thingName];
-            }
-
-            const index = this.accessories.indexOf(cachedAccessory);
-            if (index >= 0) {
-              this.accessories.splice(index, 1);
-            }
+          const reason = getRemovalReason(thingName);
+          if (reason !== undefined) {
+            this.removeHomeKitAccessory(cachedAccessory, reason);
           }
         }
       }
+
+      this.queueMatterWork(() => this.removeMatterAccessories(({ context }) => getRemovalReason(context.thingName)
+        ?? (this.resolveProtocol(context.thingName) === 'hap' ? 'it is no longer published over Matter.' : undefined)));
     } catch (error) {
       this.log.error('An error occurred during device discovery. '
         + 'Turn on debug mode for more information.');
@@ -419,26 +459,186 @@ export default class JciHitachiPlatform implements DynamicPlatformPlugin {
     }
   }
 
+  /** Creates the HomeKit accessory of a unit, or takes over the one restored from the cache. */
+  private publishOverHomeKit(unit: ClimateUnit, uuid: string, existingAccessory?: PlatformAccessory<JciHitachiAccessoryContext>) {
+
+    const { device } = unit;
+
+    if (existingAccessory !== undefined) {
+      this.log.debug(`Restoring accessory '${existingAccessory.displayName}' (${device.ThingName}) from cache.`);
+      unit.attach(new ClimateAccessory(this, existingAccessory, unit));
+      return;
+    }
+
+    this.log.info(`Adding accessory '${device.CustomDeviceName}' (${device.ThingName}).`);
+
+    const accessory = new this.api.platformAccessory<JciHitachiAccessoryContext>(device.CustomDeviceName, uuid);
+
+    // The context is stored with the accessory and restored at the next start.
+    accessory.context.device = device;
+    accessory.context.autoClean = unit.autoCleanSetting;
+
+    unit.attach(new ClimateAccessory(this, accessory, unit));
+
+    // Link the accessory to your platform
+    this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+
+    // Track it so the next discovery run treats it as existing instead of
+    // registering the same UUID again.
+    this.accessories.push(accessory);
+  }
+
+  private removeHomeKitAccessory(accessory: PlatformAccessory<JciHitachiAccessoryContext>, reason: string) {
+
+    this.log.info(`Removing accessory '${accessory.displayName}' from HomeKit: ${reason}`);
+    this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+
+    // Without this, the next discovery run would unregister it again.
+    const index = this.accessories.indexOf(accessory);
+    if (index >= 0) {
+      this.accessories.splice(index, 1);
+    }
+  }
+
+  /** What was stored with a unit's own Matter accessory. */
+  private getMatterContext(thingName: string): JciHitachiMatterContext | undefined {
+    for (const { context } of this.matterAccessories.values()) {
+      if (context.thingName === thingName && context.role === undefined) {
+        return context as JciHitachiMatterContext;
+      }
+    }
+    return undefined;
+  }
+
+  private queueMatterWork(work: () => Promise<void>) {
+    this.matterQueue = this.matterQueue.then(work).catch((error) => {
+      this.log.error(`Matter: ${error}`);
+    });
+  }
+
+  /**
+   * Publishes a unit over Matter if its setting asks for it, once per run. Called again on
+   * every status, because a unit that hasn't reported its state yet has to wait: a controller
+   * would be shown, and act on, made-up values. Until then an accessory from the last run
+   * stays in the controllers with the state it had.
+   */
+  private publishOverMatter(unit: ClimateUnit) {
+
+    if (this.matterUnits.has(unit) || unit.device.statusPayload === undefined
+      || this.resolveProtocol(unit.device.ThingName) === 'hap') {
+      return;
+    }
+
+    this.matterUnits.add(unit);
+    this.queueMatterWork(() => this.registerMatterAccessories(unit));
+  }
+
+  private async registerMatterAccessories(unit: ClimateUnit) {
+
+    const { matter } = this.api;
+    const { ThingName } = unit.device;
+
+    const deadline = Date.now() + MATTER_REGISTRATION_PAYLOAD_TIMEOUT;
+    while (unit.device.registrationPayload === undefined && Date.now() < deadline) {
+      await wait(250);
+    }
+
+    if (matter === undefined || this.isShuttingDown || this.units[ThingName] !== unit) {
+      return;
+    }
+
+    const climate = new ClimateMatterAccessory(this, unit);
+    const { accessories } = climate;
+    const homeKitAccessory = this.accessories.find(({ UUID }) => UUID === this.api.hap.uuid.generate(ThingName));
+    const isMatterOnly = this.resolveProtocol(ThingName) === 'matter';
+
+    this.log.info(`${this.matterAccessories.has(climate.UUID) ? 'Restoring' : 'Adding'} Matter accessory `
+      + `'${unit.name}' (${ThingName}).`);
+
+    if (!await this.registerWithMatter(climate)) {
+      if (isMatterOnly && homeKitAccessory !== undefined) {
+        this.log.warn(`'${unit.name}' stays in HomeKit for now. Restart Homebridge to try Matter again.`);
+        this.publishOverHomeKit(unit, homeKitAccessory.UUID, homeKitAccessory);
+      }
+      return;
+    }
+
+    accessories.forEach(accessory => this.matterAccessories.set(accessory.UUID, accessory));
+
+    if (this.units[ThingName] !== unit) {
+      // Taken off the account meanwhile; the clean-up queued by that discovery removes them.
+      return;
+    }
+
+    unit.attach(climate);
+    await climate.updateStatus();
+
+    // Functions switched off in the settings since the last run.
+    await this.removeMatterAccessories(({ UUID, context }) =>
+      (context.thingName === ThingName && !accessories.some(accessory => accessory.UUID === UUID)
+        ? 'this function is switched off in the plugin settings.' : undefined));
+
+    // Only now that its successor is there.
+    if (isMatterOnly && homeKitAccessory !== undefined) {
+      this.removeHomeKitAccessory(homeKitAccessory, 'it is now published over Matter.');
+    }
+  }
+
+  /** Registers a unit's accessories with the bridge and returns whether the unit itself was accepted. */
+  private async registerWithMatter(climate: ClimateMatterAccessory): Promise<boolean> {
+
+    const { matter } = this.api;
+
+    for (let attempt = 1; matter !== undefined && !this.isShuttingDown; attempt++) {
+      try {
+        await matter.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, climate.accessories);
+
+        // Homebridge doesn't fail the call for a refused accessory, it only logs why.
+        return await matter.getAccessoryState(climate.UUID, 'thermostat') !== undefined;
+      } catch (error) {
+        if (attempt >= MATTER_REGISTER_ATTEMPTS) {
+          this.log.error(`Could not publish '${climate.accessories[0].displayName}' over Matter: ${error}`);
+          return false;
+        }
+        this.log.debug(`Matter registration attempt ${attempt} failed, retrying: ${error}`);
+        await wait(MATTER_REGISTER_RETRY_DELAY);
+      }
+    }
+
+    return false;
+  }
+
+  /** Removes the Matter accessories for which `getReason` has one. */
+  private async removeMatterAccessories(getReason: (accessory: MatterAccessory) => string | undefined) {
+
+    const { matter } = this.api;
+
+    if (!this.matterEnabled || matter === undefined) {
+      return;
+    }
+
+    // Iterate over a copy because removals change the map.
+    for (const accessory of [...this.matterAccessories.values()]) {
+      const reason = getReason(accessory);
+
+      if (reason === undefined) {
+        continue;
+      }
+
+      this.log.info(`Removing Matter accessory '${accessory.displayName}': ${reason}`);
+
+      try {
+        await matter.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+        this.matterAccessories.delete(accessory.UUID);
+      } catch (error) {
+        this.log.error(`Could not remove Matter accessory '${accessory.displayName}': ${error}`);
+      }
+    }
+  }
+
   /** Writes a changed accessory context (e.g. the 自動凍結洗淨 switch) to the Homebridge cache. */
   public saveAccessory(accessory: PlatformAccessory<JciHitachiAccessoryContext>) {
     this.api.updatePlatformAccessories([accessory]);
-  }
-
-  protected createJciHitachiAccessory(
-    deviceType: number,
-    platform: JciHitachiPlatform,
-    accessory: PlatformAccessory<JciHitachiAccessoryContext>):JciHitachiAccessory|undefined {
-
-      
-
-    if(deviceType == SUPPORT_DEVICE_TYPE.CLIMATE){
-      return new ClimateAccessory(platform, accessory);
-        
-    }
-
-    this.log.info(`Skipping unsupported deviceType: '${deviceType}' `);
-    
-    return undefined;
   }
 
 }

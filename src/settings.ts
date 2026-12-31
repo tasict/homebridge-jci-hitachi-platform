@@ -18,3 +18,16 @@ export const DEVICE_STATUS_REFRESH_INTERVAL = 60 * 1000;
 // switched straight back on never begins washing. 5 min.
 export const AUTO_CLEAN_DELAY = 5 * 60 * 1000;
 
+// First Homebridge release whose Matter bridge has everything the plugin publishes (every
+// air quality level, PM2.5) and reports when a registration has finished.
+export const MATTER_MIN_HOMEBRIDGE_VERSION = '2.5.1';
+
+// The bridge's Matter server can still be starting right after launch, which refuses a
+// registration, so it is repeated for a while. 10 x 3 sec.
+export const MATTER_REGISTER_ATTEMPTS = 10;
+export const MATTER_REGISTER_RETRY_DELAY = 3 * 1000;
+
+// How long to wait for a unit's temperature range and fan speeds before publishing it over
+// Matter, where they can't be changed until the next restart. 5 sec.
+export const MATTER_REGISTRATION_PAYLOAD_TIMEOUT = 5 * 1000;
+

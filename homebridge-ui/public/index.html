@@ -73,8 +73,70 @@
   body.dark-mode .jhp-chip[aria-pressed="false"] svg { stroke: currentColor; }
   body.dark-mode .jhp-chip[aria-pressed="mixed"] { border-color: #6c757d; background: transparent; }
   @media (prefers-reduced-motion: reduce) {
-    .jhp-chip, .jhp-sw .jhp-track, .jhp-sw .jhp-track::after { transition: none; }
+    .jhp-chip, .jhp-seg button, .jhp-sw .jhp-track, .jhp-sw .jhp-track::after { transition: none; }
   }
+  /* Where the switch would be, for an appliance the plugin can't publish. */
+  .jhp-badge { flex-shrink: 0; margin-top: 2px; padding: 1px 8px; border-radius: 9px; background: rgba(255, 193, 7, 0.22); font-size: 11px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+  /* HomeKit / both / Matter for one unit or all of them. */
+  .jhp-proto { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; font-size: 12px; }
+  .jhp-proto-label { opacity: 0.7; }
+  .jhp-seg { display: inline-flex; padding: 2px; border-radius: 9px; background: rgba(108, 117, 125, 0.14); }
+  .jhp-seg button { min-height: 26px; padding: 2px 12px; border: 0; border-radius: 7px; background: transparent; color: inherit; font-size: 12px; line-height: 1.2; opacity: 0.75; transition: background-color 0.15s, opacity 0.15s; }
+  .jhp-seg button:hover { opacity: 1; }
+  .jhp-seg button:focus-visible { outline: 2px solid #0d6efd; outline-offset: 1px; }
+  .jhp-seg button[aria-pressed="true"] { background: #fff; color: #0b5ed7; font-weight: 600; opacity: 1; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18); }
+  body.dark-mode .jhp-seg { background: rgba(173, 181, 189, 0.16); }
+  body.dark-mode .jhp-seg button[aria-pressed="true"] { background: #495057; color: #fff; }
+  /* Matter card: title and switch, then notes, then the steps. */
+  .jhp-card-head { display: flex; gap: 12px; align-items: flex-start; }
+  .jhp-card-head > div { flex: 1 1 auto; min-width: 0; }
+  .jhp-beta { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; background: rgba(13, 110, 253, 0.12); color: #0b5ed7; font-size: 11px; font-weight: 600; line-height: 1.5; vertical-align: 2px; }
+  body.dark-mode .jhp-beta { background: rgba(110, 168, 254, 0.18); color: #9ec5fe; }
+  .jhp-sw input:disabled { cursor: not-allowed; }
+  .jhp-sw input:disabled + .jhp-track { opacity: 0.45; }
+  .jhp-note { display: flex; gap: 10px; margin-top: 10px; padding: 10px 12px; border: 1px solid #dee2e6; border-radius: 8px; font-size: 12.5px; line-height: 1.5; }
+  .jhp-note > div { flex: 1 1 auto; min-width: 0; }
+  .jhp-note svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .jhp-note.is-warning { border-color: #e0a800; background: rgba(255, 193, 7, 0.12); }
+  .jhp-note.is-warning svg { stroke: #b07d00; }
+  .jhp-note.is-done { border-color: rgba(25, 135, 84, 0.45); background: rgba(25, 135, 84, 0.08); }
+  .jhp-note.is-done svg { stroke: #198754; }
+  body.dark-mode .jhp-note { border-color: #3e4144; }
+  body.dark-mode .jhp-note.is-warning { border-color: #a07800; }
+  body.dark-mode .jhp-note.is-warning svg { stroke: #ffcf4d; }
+  body.dark-mode .jhp-note.is-done { border-color: rgba(117, 183, 152, 0.5); background: rgba(117, 183, 152, 0.1); }
+  body.dark-mode .jhp-note.is-done svg { stroke: #75b798; }
+  .jhp-note-title { font-weight: 600; }
+  .jhp-note .btn { margin: 8px 0 0; }
+  .jhp-appliances { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .jhp-appliances li { max-width: 100%; padding: 2px 10px; border-radius: 12px; background: rgba(255, 193, 7, 0.2); font-size: 12px; overflow-wrap: anywhere; }
+  .jhp-appliances strong { font-weight: 600; }
+  .jhp-steps { list-style: none; margin: 14px 0 0; padding: 0; }
+  .jhp-step { position: relative; display: flex; gap: 12px; padding-bottom: 14px; }
+  .jhp-step:last-child { padding-bottom: 0; }
+  /* The line down to the next step. */
+  .jhp-step:not(:last-child)::before { content: ""; position: absolute; top: 26px; bottom: 2px; left: 11px; width: 2px; border-radius: 1px; background: #dee2e6; }
+  .jhp-step.is-done:not(:last-child)::before { background: rgba(13, 110, 253, 0.45); }
+  body.dark-mode .jhp-step:not(:last-child)::before { background: #3e4144; }
+  body.dark-mode .jhp-step.is-done:not(:last-child)::before { background: rgba(110, 168, 254, 0.5); }
+  .jhp-step-mark { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex-shrink: 0; border: 2px solid #ced4da; border-radius: 50%; font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+  body.dark-mode .jhp-step-mark { border-color: #565b60; }
+  .jhp-step-mark svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+  .jhp-step.is-current .jhp-step-mark, .jhp-step.is-done .jhp-step-mark { border-color: #0d6efd; background: #0d6efd; color: #fff; }
+  .jhp-step-main { flex: 1 1 auto; min-width: 0; padding-top: 2px; }
+  .jhp-step-title { font-size: 13px; line-height: 20px; }
+  .jhp-step.is-current .jhp-step-title { font-weight: 600; }
+  .jhp-step.is-todo .jhp-step-title, .jhp-step.is-done .jhp-step-title { opacity: 0.7; }
+  .jhp-step-text { margin: 2px 0 0; font-size: 12.5px; line-height: 1.5; opacity: 0.8; }
+  .jhp-step .btn { margin: 10px 0 0; }
+  .jhp-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 10px; padding: 12px; border: 1px solid #dee2e6; border-radius: 8px; }
+  body.dark-mode .jhp-pair { border-color: #3e4144; }
+  /* Always white: scanners need a light quiet zone, in dark mode too. */
+  .jhp-qr { width: 132px; height: 132px; flex-shrink: 0; padding: 4px; border-radius: 6px; background: #fff; }
+  .jhp-qr svg { display: block; width: 100%; height: 100%; }
+  .jhp-pair-label { font-size: 12px; opacity: 0.7; }
+  .jhp-pair-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 19px; font-weight: 600; letter-spacing: 0.02em; line-height: 1.4; user-select: all; }
+  .jhp-pair .btn { margin: 6px 0 0; }
   .jhp-fields { display: flex; flex-wrap: wrap; gap: 10px 16px; }
   .jhp-fields > div { flex: 1 1 220px; min-width: 0; }
   .jhp-pw { display: flex; gap: 6px; }
@@ -120,8 +182,9 @@
   </div>
 </div>
 
-<!-- 2. Devices: whether each unit joins HomeKit (ignoredDevices) and what it
-     shows there (devices[].show*, falling back to the top-level show*). -->
+<!-- 2. Devices: whether each unit joins HomeKit (ignoredDevices), what it shows
+     there (devices[].show*, falling back to the top-level show*) and, once Matter
+     is in use, how it is published (devices[].protocol, same fallback). -->
 <div class="card mb-3">
   <div class="card-body">
     <h5 class="card-title" data-i18n="devicesTitle"></h5>
@@ -133,7 +196,26 @@
   </div>
 </div>
 
-<!-- 3. Advanced: housekeeping nobody touches day-to-day. -->
+<!-- 3. Matter: the switch sets every unit's protocol; below it, the next step on the
+     way there. The child bridge's own Matter switch (_bridge.matter) follows. -->
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="jhp-card-head">
+      <div>
+        <h5 class="card-title mb-1"><span id="jhpMatterTitle">Matter</span><span class="jhp-beta">Beta</span></h5>
+        <p class="card-text text-muted small mb-0" data-i18n="matterIntro"></p>
+      </div>
+      <label class="jhp-sw">
+        <input type="checkbox" id="jhpMatter" aria-labelledby="jhpMatterTitle" aria-describedby="jhpMatterHint" disabled>
+        <span class="jhp-track"></span>
+      </label>
+    </div>
+    <div id="jhpMatterHint" class="jhp-status mt-2 mb-0" role="status"></div>
+    <div id="jhpMatterBody"></div>
+  </div>
+</div>
+
+<!-- 4. Advanced: housekeeping nobody touches day-to-day. -->
 <div class="card mb-3">
   <div class="card-body py-2">
     <button type="button" id="jhpAdvToggle" class="jhp-adv-toggle d-flex align-items-center" aria-expanded="false" aria-controls="jhpAdvBody">
@@ -193,6 +275,8 @@
   const PLATFORM = 'JciHitachi Platform';
   const DEFAULT_NAME = 'JciHitachi Platform';
   const SUPPORTED_DEVICE_TYPES = [1];
+  // Values of `protocol`, the way an air conditioner is published.
+  const PROTOCOLS = ['hap', 'both', 'matter'];
 
   // Optional services an air conditioner can show in the Home app; key is the
   // config field (per device in `devices`, default at the top level).
@@ -201,6 +285,11 @@
     { key: 'showHumiditySensor', label: 'chipHumidity', icon: '<path d="M12 3c3.2 3.8 6 7.2 6 11a6 6 0 0 1-12 0c0-3.8 2.8-7.2 6-11z"/>' },
     { key: 'showAirQualitySensor', label: 'chipAirQuality', icon: '<path d="M3 9h11a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.5 2.5 0 1 1-2.5 2.5M3 17h7"/>' },
   ];
+
+  const ICON_WARNING = '<path d="M12 3.5 2.5 20h19L12 3.5zM12 10v4.5M12 17.4v.1"/>';
+  const ICON_DONE = '<circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.7 2.7L16 9.5"/>';
+  const ICON_INFO = '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/>';
+  const ICON_CHECK = '<path d="m4.5 12.5 5 5L19.5 7"/>';
 
   // HomeKit service names (快速運轉, 凍結洗淨, ...) are Chinese in every language,
   // so the English and Japanese text quotes them as the Home app shows them.
@@ -213,7 +302,7 @@
       showPassword: 'Show',
       hidePassword: 'Hide',
       devicesTitle: 'Devices',
-      devicesIntro: 'The switch on the right decides whether a device is added to HomeKit. Select the tags below it to choose what else it shows in the Home app. Frost wash covers the 凍結洗淨通知 notification sensor and, with the host account, the 凍結洗淨 and 自動凍結洗淨 switches.',
+      devicesIntro: 'The switch on the right decides whether a device is added to HomeKit (or Matter). Select the tags below it to choose what else it shows in the Home app. Frost wash covers the 凍結洗淨通知 notification sensor and, with the host account, the 凍結洗淨 and 自動凍結洗淨 switches.',
       devicesNote: 'Changes take effect after you save and restart Homebridge. Hidden items are removed from the Home app, and automations that use them stop working; if you show them again later, those automations need to be set up again.',
       refresh: 'Reload device list',
       loading: 'Loading…',
@@ -238,14 +327,50 @@
       typeUnknown: 'Unknown type ({n})',
       unsupported: 'not supported yet',
       unnamed: '(unnamed)',
-      addToHomeKit: 'Add {name} to HomeKit',
-      notAdded: 'Not added to HomeKit.',
+      addToHomeKit: 'Add {name} to HomeKit or Matter',
+      notAdded: 'Not added to HomeKit or Matter.',
       chipsAria: 'Shown in the Home app: {name}',
       allDevices: 'All air conditioners',
-      allDevicesMeta: 'Applies to every air conditioner added to HomeKit.',
+      allDevicesMeta: 'Applies to every air conditioner that is switched on below.',
       chipFrostWash: 'Frost wash',
       chipHumidity: 'Humidity',
       chipAirQuality: 'Air quality',
+      noMatter: 'No Matter support',
+      protocolLabel: 'Published over',
+      protocolAria: 'How {name} is published',
+      protocol_hap: 'HomeKit',
+      protocol_both: 'Both',
+      protocol_matter: 'Matter',
+      matterIntro: 'Publish the air conditioners over Matter, for the Apple Home app and other apps that support Matter. If they are in HomeKit now, they stay there until you decide to keep only Matter.',
+      matterNeedList: 'Load the device list above to set this up.',
+      matterNoUnits: 'There is no air conditioner to publish. Switch one on in the list above first.',
+      matterTooOld: 'Matter needs Homebridge {minimum} or newer, and this is {version}. Update Homebridge first.',
+      matterWarnTitle: 'Some of your appliances don\'t work with Matter here',
+      matterWarnText: 'This plugin can only publish air conditioners. These appliances won\'t appear in Matter, or in HomeKit, so keep using the AirCloud Home app for them:',
+      matterDirectWarn: 'HomeKit accessories will be removed at the next restart, before Matter is paired. To keep your air conditioners in the Home app meanwhile, choose Both first.',
+      stepBridge: 'Turn on Matter for the main bridge',
+      stepBridgeText: 'This plugin runs on the main Homebridge bridge, where Matter is off, so the air conditioners stay in HomeKit for now. Turn Matter on in the Homebridge settings, or run this plugin as a child bridge, where this page turns it on for you.',
+      stepRestart: 'Save and restart Homebridge',
+      stepRestartText: 'Select Save below and restart Homebridge. Then open this page again: the pairing code will be here.',
+      stepPair: 'Add the bridge to the Home app',
+      stepPairText: 'In the Home app, choose Add Accessory and scan this code. In another Matter app, scan it there or type the number.',
+      pairCode: 'Pairing code',
+      copy: 'Copy',
+      copied: 'Copied',
+      qrAria: 'Matter pairing QR code',
+      stepFinish: 'Keep only Matter',
+      stepFinishText: 'Each air conditioner is in the Home app twice now. Give the Matter ones their rooms, and set up your scenes and automations again with them. Once everything works, remove the HomeKit ones.',
+      stepFinishButton: 'Keep only Matter ({n})',
+      stepFinishSave: 'Select Save below and restart Homebridge. The HomeKit accessories are removed then, and scenes and automations that still use them stop working.',
+      matterDone: 'Matter is set up',
+      matterDoneText: 'The air conditioners are published over Matter. To add another Matter app, turn on pairing mode for this bridge in the app that already has it.',
+      matterLeft: 'Going back to HomeKit',
+      matterLeftText: 'Select Save below and restart Homebridge. The Matter accessories ({n}) are removed then. Air conditioners that were only in Matter return to HomeKit as new accessories, so their rooms, scenes and automations need to be set up again.',
+      matterLeftMainOff: 'The Matter accessories of this plugin ({n}) can only be removed while Matter is on for the main bridge. Turn it on in the Homebridge settings and restart Homebridge once.',
+      tidyMatterText: 'No air conditioner uses Matter any more. If the Matter bridge is still in the Home app, remove it there.',
+      tidyMatterButton: 'Turn off Matter for this child bridge',
+      tidyHapText: 'This child bridge has no HomeKit accessories any more. You can turn HomeKit off for it, then remove the old bridge in the Home app.',
+      tidyHapButton: 'Turn off HomeKit for this child bridge',
       advanced: 'Advanced',
       pluginName: 'Plugin name (shown in the Homebridge log)',
       autoCleanTitle: 'Turn on 自動凍結洗淨 by default',
@@ -265,7 +390,7 @@
       showPassword: '顯示',
       hidePassword: '隱藏',
       devicesTitle: '裝置',
-      devicesIntro: '右側開關決定這台裝置是否加入 HomeKit。點下方的標籤，選擇要在「家庭」App 一起顯示的項目：「凍結洗淨」包含洗淨通知感測器，以及主帳號才有的「凍結洗淨」、「自動凍結洗淨」開關。',
+      devicesIntro: '右側開關決定這台裝置是否加入 HomeKit（或 Matter）。點下方的標籤，選擇要在「家庭」App 一起顯示的項目：「凍結洗淨」包含洗淨通知感測器，以及主帳號才有的「凍結洗淨」、「自動凍結洗淨」開關。',
       devicesNote: '變更會在按下「儲存」並重啟 Homebridge 後生效。隱藏的項目會從「家庭」App 移除，用到它的自動化也會失效；之後再顯示時，需要重新設定這些自動化。',
       refresh: '重新整理裝置清單',
       loading: '載入中…',
@@ -290,14 +415,50 @@
       typeUnknown: '未知類型（{n}）',
       unsupported: '外掛尚未支援',
       unnamed: '（未命名）',
-      addToHomeKit: '將「{name}」加入 HomeKit',
-      notAdded: '不會加入 HomeKit。',
+      addToHomeKit: '將「{name}」加入 HomeKit 或 Matter',
+      notAdded: '不會加入 HomeKit 或 Matter。',
       chipsAria: '「{name}」在「家庭」App 顯示的項目',
       allDevices: '全部冷氣',
-      allDevicesMeta: '一次套用到所有加入 HomeKit 的冷氣。',
+      allDevicesMeta: '一次套用到下方所有已加入的冷氣。',
       chipFrostWash: '凍結洗淨',
       chipHumidity: '濕度',
       chipAirQuality: '空氣品質',
+      noMatter: '不支援 Matter',
+      protocolLabel: '發佈方式',
+      protocolAria: '「{name}」的發佈方式',
+      protocol_hap: 'HomeKit',
+      protocol_both: '兩者並存',
+      protocol_matter: 'Matter',
+      matterIntro: '透過 Matter 發佈冷氣，讓 Apple「家庭」App 和其他支援 Matter 的 App 使用。已經在 HomeKit 裡的冷氣會先保留，等你決定只用 Matter 時才移除。',
+      matterNeedList: '請先在上方載入裝置清單，再設定 Matter。',
+      matterNoUnits: '目前沒有可以發佈的冷氣，請先在上方清單開啟至少一台。',
+      matterTooOld: 'Matter 需要 Homebridge {minimum} 以上，目前是 {version}。請先更新 Homebridge。',
+      matterWarnTitle: '有些家電無法在這裡使用 Matter',
+      matterWarnText: '這個外掛只能發佈冷氣。下列家電不會出現在 Matter，也不會出現在 HomeKit，請繼續用 AirCloud Home App 操作：',
+      matterDirectWarn: '下次重啟時就會移除 HomeKit 配件，但 Matter 還沒配對。想讓冷氣這段期間繼續留在「家庭」App，請先選「兩者並存」。',
+      stepBridge: '開啟主橋接器的 Matter',
+      stepBridgeText: '這個外掛跑在 Homebridge 的主橋接器上，而主橋接器沒有開啟 Matter，所以冷氣會先留在 HomeKit。請到 Homebridge 設定開啟 Matter；或把這個外掛改成子橋接器執行，這個頁面就會自動幫你開啟。',
+      stepRestart: '儲存並重啟 Homebridge',
+      stepRestartText: '按下方「儲存」並重啟 Homebridge，再回到這個頁面，配對碼就會出現在這裡。',
+      stepPair: '把橋接器加入「家庭」App',
+      stepPairText: '在「家庭」App 選「加入配件」，掃描這個條碼。使用其他 Matter App 時，在該 App 掃描或輸入數字即可。',
+      pairCode: '配對碼',
+      copy: '複製',
+      copied: '已複製',
+      qrAria: 'Matter 配對 QR Code',
+      stepFinish: '只保留 Matter',
+      stepFinishText: '現在每台冷氣在「家庭」App 裡都有兩份。請把 Matter 的那份放進房間，並用它重新設定情境和自動化。確認都正常後，再移除 HomeKit 的那份。',
+      stepFinishButton: '只保留 Matter（{n} 台）',
+      stepFinishSave: '按下方「儲存」並重啟 Homebridge，HomeKit 配件就會移除；還在使用它們的情境和自動化也會失效。',
+      matterDone: 'Matter 已設定完成',
+      matterDoneText: '冷氣已透過 Matter 發佈。要再加入其他 Matter App，請在已經連接的 App 裡，為這個橋接器開啟配對模式。',
+      matterLeft: '改回 HomeKit',
+      matterLeftText: '按下方「儲存」並重啟 Homebridge，就會移除 {n} 個 Matter 配件。原本只用 Matter 的冷氣會以新配件的形式回到 HomeKit，房間、情境和自動化需要重新設定。',
+      matterLeftMainOff: '這個外掛還有 {n} 個 Matter 配件，只有在主橋接器開啟 Matter 時才能移除。請到 Homebridge 設定開啟 Matter，再重啟一次 Homebridge。',
+      tidyMatterText: '已經沒有冷氣使用 Matter。如果「家庭」App 裡還有這個 Matter 橋接器，請在那裡移除。',
+      tidyMatterButton: '關閉這個子橋接器的 Matter',
+      tidyHapText: '這個子橋接器已經沒有 HomeKit 配件。可以關閉它的 HomeKit，再到「家庭」App 移除舊的橋接器。',
+      tidyHapButton: '關閉這個子橋接器的 HomeKit',
       advanced: '進階',
       pluginName: '外掛名稱（顯示在 Homebridge 記錄中）',
       autoCleanTitle: '「自動凍結洗淨」預設開啟',
@@ -317,7 +478,7 @@
       showPassword: '表示',
       hidePassword: '隠す',
       devicesTitle: 'デバイス',
-      devicesIntro: '右のスイッチで、そのデバイスを HomeKit に追加するかどうかを決めます。下のタグを押すと、「ホーム」App に一緒に表示する項目を選べます。凍結洗浄には洗浄のお知らせセンサー「凍結洗淨通知」と、オーナーアカウントの場合は「凍結洗淨」「自動凍結洗淨」スイッチが含まれます。',
+      devicesIntro: '右のスイッチで、そのデバイスを HomeKit（または Matter）に追加するかどうかを決めます。下のタグを押すと、「ホーム」App に一緒に表示する項目を選べます。凍結洗浄には洗浄のお知らせセンサー「凍結洗淨通知」と、オーナーアカウントの場合は「凍結洗淨」「自動凍結洗淨」スイッチが含まれます。',
       devicesNote: '変更は「保存」して Homebridge を再起動すると反映されます。非表示にした項目は「ホーム」App から削除され、その項目を使うオートメーションも動かなくなります。あとで再び表示した場合は、オートメーションを設定し直してください。',
       refresh: 'デバイス一覧を再読み込み',
       loading: '読み込み中…',
@@ -342,14 +503,50 @@
       typeUnknown: '不明な種類（{n}）',
       unsupported: '未対応',
       unnamed: '（名前なし）',
-      addToHomeKit: '{name} を HomeKit に追加',
-      notAdded: 'HomeKit に追加しません。',
+      addToHomeKit: '{name} を HomeKit または Matter に追加',
+      notAdded: 'HomeKit にも Matter にも追加しません。',
       chipsAria: '{name} を「ホーム」App で表示する項目',
       allDevices: 'すべてのエアコン',
-      allDevicesMeta: 'HomeKit に追加したすべてのエアコンに適用します。',
+      allDevicesMeta: '下で追加したすべてのエアコンに適用します。',
       chipFrostWash: '凍結洗浄',
       chipHumidity: '湿度',
       chipAirQuality: '空気質',
+      noMatter: 'Matter 非対応',
+      protocolLabel: '公開方法',
+      protocolAria: '{name} の公開方法',
+      protocol_hap: 'HomeKit',
+      protocol_both: '両方',
+      protocol_matter: 'Matter',
+      matterIntro: 'エアコンを Matter で公開し、Apple の「ホーム」App や Matter 対応のほかのアプリで使えるようにします。すでに HomeKit にあるエアコンは、Matter だけにすると決めるまでそのまま残ります。',
+      matterNeedList: '先に上のデバイス一覧を読み込んでください。',
+      matterNoUnits: '公開できるエアコンがありません。先に上の一覧で 1 台以上オンにしてください。',
+      matterTooOld: 'Matter には Homebridge {minimum} 以降が必要です（現在は {version}）。先に Homebridge を更新してください。',
+      matterWarnTitle: 'ここでは Matter を使えない家電があります',
+      matterWarnText: 'このプラグインで公開できるのはエアコンだけです。次の家電は Matter にも HomeKit にも表示されないため、引き続き AirCloud Home アプリで操作してください：',
+      matterDirectWarn: 'Matter のペアリングが済む前に、次の再起動で HomeKit のアクセサリが削除されます。その間もエアコンを「ホーム」App に残すには、先に「両方」を選んでください。',
+      stepBridge: 'メインブリッジの Matter をオンにする',
+      stepBridgeText: 'このプラグインは Homebridge のメインブリッジで動いていますが、メインブリッジの Matter がオフのため、エアコンは HomeKit に残ります。Homebridge の設定で Matter をオンにするか、このプラグインを子ブリッジで実行してください。子ブリッジなら、このページが自動でオンにします。',
+      stepRestart: '保存して Homebridge を再起動',
+      stepRestartText: '下の「保存」を押して Homebridge を再起動し、もう一度このページを開くと、ここにペアリングコードが表示されます。',
+      stepPair: 'ブリッジを「ホーム」App に追加',
+      stepPairText: '「ホーム」App で「アクセサリを追加」を選び、このコードをスキャンします。ほかの Matter アプリでは、そのアプリでスキャンするか番号を入力してください。',
+      pairCode: 'ペアリングコード',
+      copy: 'コピー',
+      copied: 'コピーしました',
+      qrAria: 'Matter ペアリング用 QR コード',
+      stepFinish: 'Matter だけにする',
+      stepFinishText: '今は「ホーム」App に各エアコンが 2 つずつあります。Matter のほうを部屋に割り当て、シーンとオートメーションをそちらで設定し直してください。問題なく動いたら、HomeKit のほうを削除します。',
+      stepFinishButton: 'Matter だけにする（{n} 台）',
+      stepFinishSave: '下の「保存」を押して Homebridge を再起動すると、HomeKit のアクセサリが削除されます。それを使っているシーンとオートメーションは動かなくなります。',
+      matterDone: 'Matter の設定が完了しました',
+      matterDoneText: 'エアコンは Matter で公開されています。ほかの Matter アプリを追加するには、接続済みのアプリでこのブリッジのペアリングモードをオンにしてください。',
+      matterLeft: 'HomeKit に戻します',
+      matterLeftText: '下の「保存」を押して Homebridge を再起動すると、Matter のアクセサリ（{n} 個）が削除されます。Matter だけで使っていたエアコンは新しいアクセサリとして HomeKit に戻るため、部屋、シーン、オートメーションの再設定が必要です。',
+      matterLeftMainOff: 'このプラグインの Matter アクセサリ（{n} 個）は、メインブリッジの Matter がオンのときだけ削除できます。Homebridge の設定でオンにして、一度再起動してください。',
+      tidyMatterText: 'Matter を使うエアコンはもうありません。「ホーム」App に Matter ブリッジが残っている場合は、そちらで削除してください。',
+      tidyMatterButton: 'この子ブリッジの Matter をオフにする',
+      tidyHapText: 'この子ブリッジには HomeKit のアクセサリがもうありません。HomeKit をオフにして、「ホーム」App から古いブリッジを削除できます。',
+      tidyHapButton: 'この子ブリッジの HomeKit をオフにする',
       advanced: '詳細設定',
       pluginName: 'プラグイン名（Homebridge のログに表示）',
       autoCleanTitle: '「自動凍結洗淨」を最初からオンにする',
@@ -406,16 +603,30 @@
   const listEl = document.getElementById('deviceList');
   const unsavedEl = document.getElementById('jhpUnsaved');
   const refreshButton = document.getElementById('btnRefresh');
+  const matterInput = document.getElementById('jhpMatter');
+  const matterHint = document.getElementById('jhpMatterHint');
+  const matterBody = document.getElementById('jhpMatterBody');
 
-  // ThingNames to skip, and per-device show* entries keyed by ThingName.
+  // ThingNames to skip, and per-device settings keyed by ThingName.
   // Entries for devices that are not listed right now (e.g. temporarily removed
   // from the account) are kept, not dropped.
   const ignored = new Set();
   const deviceSettings = new Map();
   // Top-level show* values: what a device shows when it has no entry of its own.
   const showDefaults = {};
+  // Top-level protocol, the same for how a device is published.
+  let protocolDefault = 'hap';
   // Devices on the account, from the last successful /devices request.
   let devices = [];
+  let devicesLoaded = false;
+  // Answer of the last /matter request.
+  let matterInfo;
+  // The plugin's own child bridge (`_bridge`), undefined on the main bridge.
+  let childBridge;
+  // The units or their protocol were changed on this page, so what is running doesn't match yet.
+  let matterEdited = false;
+  // Turning off the child bridge's HomeKit is never done unasked.
+  let dropHomeKit = false;
   // Set once the email or password is edited, so the next load signs in with the
   // password instead of the saved token and shows whether it is right.
   let credentialsEdited = false;
@@ -445,11 +656,54 @@
       if (config.devices.length === 0) {
         delete config.devices;
       }
+      if (protocolDefault === 'hap') {
+        delete config.protocol;
+      } else {
+        config.protocol = protocolDefault;
+      }
       config.autoCleanWhenPowerOff = autoCleanInput.checked;
       config.debugMode = debugInput.checked;
+      if (config._bridge && typeof config._bridge === 'object') {
+        updateChildBridge(config._bridge);
+        childBridge = config._bridge;
+      }
       await homebridge.updatePluginConfig(configs);
+      renderMatter();
     }).catch((e) => homebridge.toast.error(String(e), t('configWriteFailed')));
     return pendingWrite;
+  }
+
+  // Homebridge has a HomeKit and a Matter switch per bridge, so the plugin's own bridge
+  // follows its units. Unknown units (the list didn't load) leave both as they are. Matter
+  // also stays on while there are Matter accessories: only then can the plugin remove them.
+  function updateChildBridge(bridge) {
+    if (!devicesLoaded) {
+      return;
+    }
+    const protocols = addedUnits().map((device) => getProtocol(device.thingName));
+    const block = (value) => (value && typeof value === 'object' ? value : {});
+
+    if (protocols.some((protocol) => protocol !== 'hap') || (matterInfo && matterInfo.matterAccessories > 0)) {
+      bridge.matter = Object.assign({}, block(bridge.matter), { enabled: true });
+      // The units are behind the bridge, which this would leave out of Matter.
+      delete bridge.matter.externalsOnly;
+    } else if (bridge.matter !== undefined && matterInfo && !matterInfo.isUnknown) {
+      bridge.matter = Object.assign({}, block(bridge.matter), { enabled: false });
+    }
+
+    if (protocols.length === 0 || protocols.some((protocol) => protocol !== 'matter')) {
+      dropHomeKit = false;
+      if (matterEdited && bridge.hap !== undefined) {
+        bridge.hap = Object.assign({}, block(bridge.hap), { enabled: true });
+      }
+    } else if (dropHomeKit) {
+      bridge.hap = Object.assign({}, block(bridge.hap), { enabled: false });
+    }
+  }
+
+  // The air conditioners that are switched on in the list.
+  function addedUnits() {
+    return devices.filter((d) => SUPPORTED_DEVICE_TYPES.includes(d.deviceType) && !ignored.has(d.thingName));
   }
 
   function isShown(thingName, key) {
@@ -458,14 +712,52 @@
   }
 
   // Only differences from the default are stored, so config.json stays short.
-  function setShown(thingName, key, value) {
+  function setSetting(thingName, key, value, defaultValue) {
     const entry = deviceSettings.get(thingName) || { thingName: thingName };
-    if (value === showDefaults[key]) {
+    if (value === defaultValue) {
       delete entry[key];
     } else {
       entry[key] = value;
     }
     deviceSettings.set(thingName, entry);
+  }
+
+  function setShown(thingName, key, value) {
+    setSetting(thingName, key, value, showDefaults[key]);
+  }
+
+  function getProtocol(thingName) {
+    const value = (deviceSettings.get(thingName) || {}).protocol;
+    return PROTOCOLS.includes(value) ? value : protocolDefault;
+  }
+
+  function setProtocol(units, protocol) {
+    const next = new Map(addedUnits().map((d) => [d.thingName, units.includes(d) ? protocol : getProtocol(d.thingName)]));
+    // One that every unit shares becomes the default, so a unit bought later follows it.
+    if (new Set(next.values()).size === 1) {
+      protocolDefault = protocol;
+    }
+    for (const [thingName, value] of next) {
+      setSetting(thingName, 'protocol', value, protocolDefault);
+    }
+    matterEdited = true;
+    changed();
+  }
+
+  function isMatterInUse() {
+    const units = addedUnits();
+    if (units.length > 0) {
+      return units.some((d) => getProtocol(d.thingName) !== 'hap');
+    }
+    // Until the list is there, go by the stored settings.
+    return protocolDefault !== 'hap' || (!devicesLoaded
+      && Array.from(deviceSettings.keys()).some((thingName) => !ignored.has(thingName) && getProtocol(thingName) !== 'hap'));
+  }
+
+  function typeName(device) {
+    return I18N.en['type' + device.deviceType]
+      ? t('type' + device.deviceType)
+      : t('typeUnknown', { n: device.deviceType });
   }
 
   function el(tag, className, text) {
@@ -479,7 +771,35 @@
     return node;
   }
 
+  function icon(paths) {
+    const holder = el('span');
+    holder.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+    return holder.firstChild;
+  }
+
+  function makeButton(className, text, focusKey, onClick) {
+    const button = el('button', className, text);
+    button.type = 'button';
+    button.dataset.focus = focusKey;
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
   // data-focus names a control across re-renders, so the one just used keeps focus.
+  // Returns false when that control is gone.
+  function keepFocus(container, render) {
+    const focusKey = container.contains(document.activeElement) ? document.activeElement.dataset.focus : undefined;
+    render();
+    if (!focusKey) {
+      return true;
+    }
+    const target = Array.from(container.querySelectorAll('[data-focus]')).find((node) => node.dataset.focus === focusKey);
+    if (target) {
+      target.focus();
+    }
+    return !!target;
+  }
+
   function makeChip(item, pressed, count, focusKey, onClick) {
     const chip = el('button', 'jhp-chip');
     chip.type = 'button';
@@ -504,6 +824,22 @@
     return group;
   }
 
+  // `current` is undefined when the units differ.
+  function makeProtocols(label, units, current, focusKey) {
+    const row = el('div', 'jhp-proto');
+    row.appendChild(el('span', 'jhp-proto-label', t('protocolLabel')));
+    const group = el('div', 'jhp-seg');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', label);
+    for (const protocol of PROTOCOLS) {
+      const button = makeButton('', t(`protocol_${protocol}`), `${focusKey}:${protocol}`, () => setProtocol(units, protocol));
+      button.setAttribute('aria-pressed', String(protocol === current));
+      group.appendChild(button);
+    }
+    row.appendChild(group);
+    return row;
+  }
+
   function renderAllRow(added) {
     const row = el('div', 'jhp-dev jhp-dev-all');
     row.appendChild(el('div', 'jhp-dev-name', t('allDevices')));
@@ -518,6 +854,11 @@
         changed();
       });
     })));
+    if (isMatterInUse()) {
+      const protocol = getProtocol(added[0].thingName);
+      row.appendChild(makeProtocols(t('protocolAria', { name: t('allDevices') }), added,
+        added.every((d) => getProtocol(d.thingName) === protocol) ? protocol : undefined, 'proto:all'));
+    }
     return row;
   }
 
@@ -525,9 +866,7 @@
     const supported = SUPPORTED_DEVICE_TYPES.includes(device.deviceType);
     const added = supported && !ignored.has(device.thingName);
     const name = device.name || t('unnamed');
-    const type = I18N.en['type' + device.deviceType]
-      ? t('type' + device.deviceType)
-      : t('typeUnknown', { n: device.deviceType });
+    const type = typeName(device);
 
     const row = el('div', added ? 'jhp-dev' : 'jhp-dev is-off');
     const head = el('div', 'jhp-dev-head');
@@ -556,11 +895,14 @@
         } else {
           ignored.add(device.thingName);
         }
+        matterEdited = true;
         changed();
       });
       sw.appendChild(input);
       sw.appendChild(el('span', 'jhp-track'));
       head.appendChild(sw);
+    } else {
+      head.appendChild(el('span', 'jhp-badge', t('noMatter')));
     }
     row.appendChild(head);
 
@@ -572,6 +914,10 @@
           changed();
         });
       })));
+      if (isMatterInUse()) {
+        row.appendChild(makeProtocols(t('protocolAria', { name: name }), [device],
+          getProtocol(device.thingName), `proto:${device.thingName}`));
+      }
     } else if (supported) {
       row.appendChild(el('div', 'jhp-dev-skip', t('notAdded')));
     }
@@ -579,34 +925,227 @@
   }
 
   function renderDevices() {
-    const focusKey = document.activeElement && document.activeElement.dataset
-      ? document.activeElement.dataset.focus
-      : undefined;
-
-    listEl.innerHTML = '';
-    const added = devices.filter((d) => SUPPORTED_DEVICE_TYPES.includes(d.deviceType) && !ignored.has(d.thingName));
-    if (added.length >= 2) {
-      listEl.appendChild(renderAllRow(added));
-    }
-    for (const device of devices) {
-      listEl.appendChild(renderDevice(device));
+    const isFocusKept = keepFocus(listEl, () => {
+      const added = addedUnits();
+      listEl.innerHTML = '';
+      if (added.length >= 2) {
+        listEl.appendChild(renderAllRow(added));
+      }
+      for (const device of devices) {
+        listEl.appendChild(renderDevice(device));
+      }
+    });
+    if (!isFocusKept) {
+      // Choosing HomeKit for the last unit on Matter takes the protocol buttons away.
+      matterInput.focus();
     }
     listEl.hidden = devices.length === 0;
     // Loading the list is the next step only until there is one; after that Save is.
     refreshButton.classList.toggle('btn-primary', devices.length === 0);
     refreshButton.classList.toggle('btn-outline-secondary', devices.length > 0);
+  }
 
-    if (focusKey) {
-      const target = Array.from(listEl.querySelectorAll('[data-focus]')).find((node) => node.dataset.focus === focusKey);
-      if (target) {
-        target.focus();
-      }
+  function makeNote(kind, title, text, ...extra) {
+    const note = el('div', `jhp-note ${kind}`);
+    note.appendChild(icon(kind === 'is-warning' ? ICON_WARNING : kind === 'is-done' ? ICON_DONE : ICON_INFO));
+    const main = el('div');
+    if (title) {
+      main.appendChild(el('div', 'jhp-note-title', title));
     }
+    main.appendChild(el('div', '', text));
+    main.append(...extra);
+    note.appendChild(main);
+    return note;
+  }
+
+  // Appliances on the account the plugin can't publish, shown whether Matter is on or not:
+  // it is what decides whether switching to it is worth it.
+  function renderUnsupported() {
+    const unsupported = devices.filter((d) => !SUPPORTED_DEVICE_TYPES.includes(d.deviceType));
+    if (unsupported.length === 0) {
+      return [];
+    }
+    const list = el('ul', 'jhp-appliances');
+    for (const device of unsupported) {
+      const item = el('li');
+      item.appendChild(el('strong', '', device.name || t('unnamed')));
+      item.append(` · ${typeName(device)}`);
+      list.appendChild(item);
+    }
+    return [makeNote('is-warning', t('matterWarnTitle'), t('matterWarnText'), list)];
+  }
+
+  async function copyCode(code, button) {
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch (e) {
+      // Not available in this iframe, e.g. because Homebridge is opened over plain http.
+      const area = el('textarea');
+      area.value = code;
+      area.style.cssText = 'position: fixed; opacity: 0;';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+      button.focus();
+    }
+    button.textContent = t('copied');
+    setTimeout(() => { button.textContent = t('copy'); }, 2000);
+  }
+
+  function makePairing(pairing) {
+    const panel = el('div', 'jhp-pair');
+    if (pairing.qrSvg) {
+      const qr = el('div', 'jhp-qr');
+      qr.setAttribute('role', 'img');
+      qr.setAttribute('aria-label', t('qrAria'));
+      qr.innerHTML = pairing.qrSvg;
+      panel.appendChild(qr);
+    }
+    const main = el('div');
+    main.appendChild(el('div', 'jhp-pair-label', t('pairCode')));
+    main.appendChild(el('div', 'jhp-pair-code', pairing.code));
+    const copy = makeButton('btn btn-sm btn-outline-secondary', t('copy'), 'matter:copy',
+      () => copyCode(pairing.code.replace(/\D/g, ''), copy));
+    main.appendChild(copy);
+    panel.appendChild(main);
+    return panel;
+  }
+
+  // The way to Matter, one step at a time. What is done is read from Homebridge, so the page
+  // goes on where the user left it before the restart.
+  function renderMatterSteps(units) {
+    const pairing = matterInfo.pairing;
+    const isPaired = !!(pairing && pairing.isPaired);
+    const homeKitUnits = matterInfo.homeKitUnits || [];
+    const published = units.filter((d) => getProtocol(d.thingName) !== 'hap');
+    const moving = published.filter((d) => getProtocol(d.thingName) === 'both');
+    const leaving = published.filter((d) => getProtocol(d.thingName) === 'matter' && homeKitUnits.includes(d.thingName));
+    const isRunning = !!pairing && published.some((d) => matterInfo.matterUnits.includes(d.thingName));
+
+    const steps = [];
+    const addStep = (title, isDone, ...content) => steps.push({ title, isDone, content });
+    const text = (key) => el('p', 'jhp-step-text', t(key));
+
+    if (!childBridge && !matterInfo.isMainBridgeOn) {
+      addStep(t('stepBridge'), false, text('stepBridgeText'));
+    }
+    addStep(t('stepRestart'), isRunning && (isPaired || !matterEdited), text('stepRestartText'));
+    addStep(t('stepPair'), isPaired, text('stepPairText'), ...(pairing ? [makePairing(pairing)] : []));
+    if (moving.length > 0) {
+      addStep(t('stepFinish'), false, text('stepFinishText'),
+        makeButton('btn btn-sm btn-primary', t('stepFinishButton', { n: moving.length }), 'matter:finish', () => setProtocol(moving, 'matter')));
+    } else if (leaving.length > 0) {
+      addStep(t('stepFinish'), false, text('stepFinishSave'));
+    }
+
+    const nodes = [];
+    if (leaving.length > 0 && !isPaired) {
+      nodes.push(makeNote('is-warning', '', t('matterDirectWarn')));
+    }
+
+    const current = steps.findIndex((step) => !step.isDone);
+    if (current < 0) {
+      nodes.push(makeNote('is-done', t('matterDone'), t('matterDoneText')));
+      if (childBridge && !(childBridge.hap && childBridge.hap.enabled === false) && !dropHomeKit
+        && matterInfo.homeKitUnits && homeKitUnits.length === 0 && published.length === units.length) {
+        nodes.push(makeNote('', '', t('tidyHapText'), makeButton('btn btn-sm btn-outline-secondary', t('tidyHapButton'), 'matter:tidy', () => {
+          dropHomeKit = true;
+          changed();
+        })));
+      }
+      return nodes;
+    }
+
+    const list = el('ol', 'jhp-steps');
+    steps.forEach((step, index) => {
+      const item = el('li', `jhp-step ${step.isDone ? 'is-done' : index === current ? 'is-current' : 'is-todo'}`);
+      const mark = el('span', 'jhp-step-mark', step.isDone ? undefined : String(index + 1));
+      mark.setAttribute('aria-hidden', 'true');
+      if (step.isDone) {
+        mark.appendChild(icon(ICON_CHECK));
+      }
+      item.appendChild(mark);
+      const main = el('div', 'jhp-step-main');
+      main.appendChild(el('div', 'jhp-step-title', step.title));
+      if (index === current) {
+        item.setAttribute('aria-current', 'step');
+        main.append(...step.content);
+      }
+      item.appendChild(main);
+      list.appendChild(item);
+    });
+    nodes.push(list);
+    return nodes;
+  }
+
+  // No unit is on Matter: what is left to clean up from before, if anything.
+  function renderMatterLeftovers() {
+    const count = matterInfo.matterAccessories;
+    if (count > 0) {
+      return [!childBridge && !matterInfo.isMainBridgeOn
+        ? makeNote('is-warning', '', t('matterLeftMainOff', { n: count }))
+        : makeNote('', t('matterLeft'), t('matterLeftText', { n: count }))];
+    }
+    if (childBridge && childBridge.matter && childBridge.matter.enabled !== false && !matterInfo.isUnknown) {
+      // The next write turns it off, see updateChildBridge().
+      return [makeNote('', '', t('tidyMatterText'),
+        makeButton('btn btn-sm btn-outline-secondary', t('tidyMatterButton'), 'matter:tidy', () => changed()))];
+    }
+    return [];
+  }
+
+  function renderMatter() {
+    const units = addedUnits();
+    const isInUse = isMatterInUse();
+    const isTooOld = !!(matterInfo && matterInfo.isTooOld);
+
+    matterInput.checked = isInUse;
+    // An older Homebridge only keeps it from being switched on.
+    matterInput.disabled = !devicesLoaded || !matterInfo || units.length === 0 || (isTooOld && !isInUse);
+
+    let hint = '';
+    if (isTooOld) {
+      hint = t('matterTooOld', { minimum: matterInfo.minimumVersion, version: matterInfo.homebridgeVersion });
+    } else if (!devicesLoaded) {
+      hint = refreshButton.disabled ? '' : t('matterNeedList');
+    } else if (units.length === 0) {
+      hint = t('matterNoUnits');
+    }
+    if (matterHint.textContent !== hint) {
+      matterHint.textContent = hint;
+    }
+
+    const isFocusKept = keepFocus(matterBody, () => {
+      matterBody.innerHTML = '';
+      matterBody.append(...renderUnsupported());
+      if (devicesLoaded && matterInfo && units.length > 0) {
+        if (!isInUse) {
+          matterBody.append(...renderMatterLeftovers());
+        } else if (!isTooOld) {
+          matterBody.append(...renderMatterSteps(units));
+        }
+      }
+    });
+    if (!isFocusKept) {
+      matterInput.focus();
+    }
+  }
+
+  async function loadMatter() {
+    try {
+      matterInfo = await homebridge.request('/matter');
+    } catch (e) {
+      // The switch still works; the steps just can't tell what is done already.
+      matterInfo = { isUnknown: true, isMainBridgeOn: true, homeKitUnits: null, matterUnits: [], matterAccessories: 0, pairing: null };
+    }
+    renderMatter();
   }
 
   function changed() {
     sync();
     renderDevices();
+    renderMatter();
   }
 
   async function loadDevices() {
@@ -636,6 +1175,7 @@
       });
 
       devices = resp.devices;
+      devicesLoaded = true;
       renderDevices();
       setStatus(devices.length === 0
         ? t('noDevices')
@@ -650,6 +1190,7 @@
       credentialsEdited = credentialsEdited || checkPassword;
     } finally {
       refreshButton.disabled = false;
+      renderMatter();
     }
   }
 
@@ -668,6 +1209,8 @@
   for (const item of SHOW_ITEMS) {
     showDefaults[item.key] = config[item.key] !== false;
   }
+  protocolDefault = PROTOCOLS.includes(config.protocol) ? config.protocol : 'hap';
+  childBridge = config._bridge && typeof config._bridge === 'object' ? config._bridge : undefined;
   for (const thingName of config.ignoredDevices || []) {
     if (typeof thingName === 'string' && thingName !== '') {
       ignored.add(thingName);
@@ -712,8 +1255,20 @@
     document.getElementById('jhpAdvChevron').innerHTML = open ? '&#9662;' : '&#9656;';
   });
 
-  refreshButton.addEventListener('click', loadDevices);
+  matterInput.addEventListener('change', () => {
+    const units = addedUnits();
+    const homeKitUnits = matterInfo.homeKitUnits;
+    // Units that are in HomeKit now stay there next to Matter until the move is finished.
+    const isInHomeKit = !homeKitUnits || units.some((d) => homeKitUnits.includes(d.thingName));
+    setProtocol(units, !matterInput.checked ? 'hap' : isInHomeKit ? 'both' : 'matter');
+  });
+
+  refreshButton.addEventListener('click', () => {
+    loadDevices();
+    loadMatter();
+  });
 
   loadDevices();
+  loadMatter();
 })();
 </script>

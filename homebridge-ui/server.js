@@ -8,6 +8,18 @@ const { HomebridgePluginUiServer, RequestError } = require('@homebridge/plugin-u
 // needs Cognito login + GetAllDevice (plain HTTPS) - no MQTT connection.
 const { JciHitachiAWSCognitoConnection, GetAllDevice, isBadCredentialsError } = require('../dist/jci-hitachi-connections');
 const JciHitachiPlatformLogger = require('../dist/logger').default;
+const { MATTER_MIN_HOMEBRIDGE_VERSION, PLATFORM_NAME, PLUGIN_NAME } = require('../dist/settings');
+
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+
+// Whether a bridge publishes accessories over Matter, by Homebridge's own rules.
+const isMatterOn = (matter) => Boolean(matter) && matter.enabled !== false && !matter.externalsOnly;
+
+const isAtLeast = (version, minimum) => {
+    const [a, b] = [version, minimum].map((text) => text.split('-')[0].split('.').map(Number));
+    const index = b.findIndex((part, i) => part !== a[i]);
+    return index < 0 || a[index] > b[index];
+};
 
 // Errors carry a `code` that the settings page translates into the Homebridge UI
 // language; the English message is only a fallback.
@@ -33,6 +45,7 @@ class JciHitachiUiServer extends HomebridgePluginUiServer {
         this.tokenCachePath = path.join(this.homebridgeStoragePath, '.jci-hitachi-ui-token.json');
 
         this.onRequest('/devices', this.handleGetDevices.bind(this));
+        this.onRequest('/matter', this.handleGetMatter.bind(this));
 
         this.ready();
     }
@@ -124,6 +137,102 @@ class JciHitachiUiServer extends HomebridgePluginUiServer {
         }));
 
         return { devices: devices, usedCachedToken: usedCachedToken };
+    }
+
+    /**
+     * How things stand with Matter since the last start of Homebridge: whether it can run
+     * here, which units are published over HomeKit and over Matter, and the pairing code of
+     * the bridge the plugin runs on. Every accessory is behind that bridge, so there is one
+     * code for all of them. Anything that isn't there yet counts as none; `homeKitUnits` is
+     * null when it couldn't be read, so the page doesn't take the units for new ones.
+     */
+    async handleGetMatter() {
+
+        const version = this.findHomebridgeVersion();
+        const status = {
+            homebridgeVersion: version,
+            minimumVersion: MATTER_MIN_HOMEBRIDGE_VERSION,
+            isTooOld: version !== undefined && !isAtLeast(version, MATTER_MIN_HOMEBRIDGE_VERSION),
+            isMainBridgeOn: false,
+            homeKitUnits: null,
+            matterUnits: [],
+            matterAccessories: 0,
+            pairing: null,
+        };
+
+        let config;
+        try {
+            config = readJson(this.homebridgeConfigPath);
+        } catch (e) {
+            return status;
+        }
+
+        status.isMainBridgeOn = isMatterOn(config.bridge && config.bridge.matter);
+
+        const platform = (config.platforms || []).find((entry) => entry && entry.platform === PLATFORM_NAME);
+        const childBridge = platform && platform._bridge;
+        const username = String(((childBridge || config.bridge) || {}).username || '').replace(/:/g, '').toUpperCase();
+
+        const readOwnAccessories = (...file) => {
+            try {
+                return readJson(path.join(this.homebridgeStoragePath, ...file))
+                    .filter((accessory) => accessory && accessory.plugin === PLUGIN_NAME && accessory.context);
+            } catch (e) {
+                return e.code === 'ENOENT' ? [] : null;
+            }
+        };
+
+        const homeKitAccessories = readOwnAccessories('accessories', childBridge ? `cachedAccessories.${username}` : 'cachedAccessories');
+        status.homeKitUnits = homeKitAccessories && homeKitAccessories
+            .map(({ context }) => context.device && context.device.thingObject && context.device.thingObject.ThingName)
+            .filter(Boolean);
+
+        const matterAccessories = readOwnAccessories('matter', username, 'accessories.json') || [];
+        status.matterAccessories = matterAccessories.length;
+        status.matterUnits = matterAccessories.filter(({ context }) => !context.role).map(({ context }) => context.thingName);
+
+        try {
+            const { qrCode, manualPairingCode, commissioned } = readJson(
+                path.join(this.homebridgeStoragePath, 'matter', username, 'commissioning.json'));
+            status.pairing = {
+                code: manualPairingCode,
+                isPaired: Boolean(commissioned),
+                qrSvg: await this.renderQrCode(qrCode),
+            };
+        } catch (e) {
+            // Created at the first start with Matter on.
+        }
+
+        return status;
+    }
+
+    // Undefined when it can't be found, e.g. in an unusual installation.
+    findHomebridgeVersion() {
+        const candidates = [
+            path.join(this.homebridgeStoragePath, 'node_modules', 'homebridge'),
+            // Installed next to the plugin.
+            path.join(__dirname, '..', '..', 'homebridge'),
+        ];
+        for (const candidate of candidates) {
+            try {
+                const { version } = readJson(path.join(candidate, 'package.json'));
+                if (/^\d+\.\d+\.\d+/.test(version)) {
+                    return version;
+                }
+            } catch (e) {
+                // Not installed there.
+            }
+        }
+        return undefined;
+    }
+
+    // Loaded only here: without the package the page still has the devices and the numeric code.
+    async renderQrCode(text) {
+        try {
+            return await require('qrcode').toString(text, { type: 'svg', margin: 1 });
+        } catch (e) {
+            return null;
+        }
     }
 }
 

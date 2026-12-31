@@ -60,9 +60,20 @@
         "type": "boolean",
         "default": true
       },
+      "protocol": {
+        "title": "Publish over",
+        "description": "How the air conditioners are published. Matter is a beta feature. It needs Homebridge 2.5.1 or newer with Matter turned on for the bridge this plugin runs on; until then they stay in HomeKit. \"HomeKit and Matter\" shows every unit twice, to set up the Matter accessories before the HomeKit ones are removed. Default for devices without their own setting in Per-device Settings.",
+        "type": "string",
+        "default": "hap",
+        "oneOf": [
+          { "title": "HomeKit", "enum": ["hap"] },
+          { "title": "HomeKit and Matter", "enum": ["both"] },
+          { "title": "Matter", "enum": ["matter"] }
+        ]
+      },
       "devices": {
         "title": "Per-device Settings",
-        "description": "Overrides of the show options for individual devices, by ThingName. Managed via the device list in the plugin settings UI.",
+        "description": "Overrides of the show options and the protocol for individual devices, by ThingName. Managed via the device list in the plugin settings UI.",
         "type": "array",
         "items": {
           "type": "object",
@@ -83,6 +94,15 @@
             "showAirQualitySensor": {
               "title": "Show Air Quality Sensor in Home",
               "type": "boolean"
+            },
+            "protocol": {
+              "title": "Publish over",
+              "type": "string",
+              "oneOf": [
+                { "title": "HomeKit", "enum": ["hap"] },
+                { "title": "HomeKit and Matter", "enum": ["both"] },
+                { "title": "Matter", "enum": ["matter"] }
+              ]
             }
           }
         }
@@ -130,6 +150,7 @@
       "type": "flex",
       "flex-flow": "row wrap",
       "items": [
+        "protocol",
         "autoCleanWhenPowerOff",
         "debugMode"
       ]

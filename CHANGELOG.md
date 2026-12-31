@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Matter support (beta): air conditioners can be published over Matter, for the Home app and other apps that support Matter, instead of or next to HomeKit. It includes fan speed, humidity, air quality, the frost wash notification and the 快速運轉, 凍結洗淨 and 自動凍結洗淨 switches, each as an accessory of its own. Requires Homebridge 2.5.1 or later; without it everything stays on HomeKit.
+- A Matter switch in the settings page. It keeps the HomeKit accessories until you finish the move, shows the next step and the pairing code, and turns Matter on for the plugin's child bridge. Each air conditioner can also be set to HomeKit, both or Matter on its own.
+- The settings page warns when there are appliances on the account that can't be published over Matter, and names them.
+- `protocol` option, for all air conditioners or per device in `devices`.
+
 ## [1.8.0] - 2026-12-26
 
 ### Added
