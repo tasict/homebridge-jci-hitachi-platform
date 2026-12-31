@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jci Hitachi Platform：日立のエアコンを Homebridge で Apple「ホーム」に</title>
-<meta name="description" content="AirCloud Home アプリ（台湾日立）の日立エアコンを Apple「ホーム」App に追加する、無料の Homebridge プラグイン。凍結洗浄、快速運転、湿度、空気質に対応します。">
+<meta name="description" content="AirCloud Home アプリ（台湾日立）の日立エアコンを HomeKit または Matter（ベータ）で Apple「ホーム」App に追加する、無料の Homebridge プラグイン。凍結洗浄、快速運転、湿度、空気質に対応します。">
 <link rel="canonical" href="https://tasict.github.io/homebridge-jci-hitachi-platform/ja/">
 <link rel="alternate" hreflang="en" href="https://tasict.github.io/homebridge-jci-hitachi-platform/">
 <link rel="alternate" hreflang="zh-TW" href="https://tasict.github.io/homebridge-jci-hitachi-platform/zh-TW/">
@@ -12,7 +12,7 @@
 <link rel="alternate" hreflang="x-default" href="https://tasict.github.io/homebridge-jci-hitachi-platform/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Jci Hitachi Platform：日立のエアコンを Homebridge で Apple「ホーム」に">
-<meta property="og:description" content="AirCloud Home アプリ（台湾日立）の日立エアコンを Apple「ホーム」App に追加する、無料の Homebridge プラグイン。凍結洗浄、快速運転、湿度、空気質に対応します。">
+<meta property="og:description" content="AirCloud Home アプリ（台湾日立）の日立エアコンを HomeKit または Matter（ベータ）で Apple「ホーム」App に追加する、無料の Homebridge プラグイン。凍結洗浄、快速運転、湿度、空気質に対応します。">
 <meta property="og:url" content="https://tasict.github.io/homebridge-jci-hitachi-platform/ja/">
 <meta property="og:image" content="https://tasict.github.io/homebridge-jci-hitachi-platform/assets/og.png">
 <meta property="og:locale" content="ja_JP">
@@ -83,7 +83,7 @@
       <p>日立の無線 LAN 対応エアコンは AirCloud Home クラウドを通じて操作します。そのためプラグインは、アプリと同じようにあなたのアカウントでクラウドにサインインします。状態が変わるとクラウドからすぐに Homebridge へ届き、メンテナンスで切断されてもプラグインが自動で再接続します。</p>
     </div>
     <ol class="flow">
-        <li class="node"><span class="node-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 12 12 9.8l2.5 2.2M10.3 11.3v3.2h3.4v-3.2"/></svg></span><strong>「ホーム」App</strong><small>iPhone、iPad、Mac、HomePod</small></li><li class="link" aria-hidden="true"><span>HomeKit</span></li>
+        <li class="node"><span class="node-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 12 12 9.8l2.5 2.2M10.3 11.3v3.2h3.4v-3.2"/></svg></span><strong>「ホーム」App</strong><small>iPhone、iPad、Mac、HomePod</small></li><li class="link" aria-hidden="true"><span>HomeKit または Matter</span></li>
         <li class="node"><span class="node-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="6" rx="1.5"/><rect x="3" y="13" width="18" height="6" rx="1.5"/><path d="M7 8h.01M7 16h.01"/></svg></span><strong>Homebridge</strong><small>プラグインを実行</small></li><li class="link" aria-hidden="true"><span>インターネット</span></li>
         <li class="node"><span class="node-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.7 4.7 0 0 0 7 18.5z"/></svg></span><strong>AirCloud Home</strong><small>日立のクラウドサービス</small></li><li class="link" aria-hidden="true"><span>インターネット</span></li>
         <li class="node"><span class="node-icon"><svg viewBox="14 18 72 68" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><rect x="21.5" y="25.5" width="57" height="17" rx="5.5" stroke-width="4"/><path d="M30 36h32" stroke-width="3.6"/><path d="M28 53l-5 18M72 53l5 18" stroke-width="4.4"/><path d="M50 59v20M41.3 64l17.4 10M41.3 74l17.4-10" stroke-width="3"/></svg></span><strong>エアコン</strong><small>無線 LAN モジュール</small></li>
@@ -114,12 +114,28 @@
     </div>
   </section>
 
+  <section class="band" aria-labelledby="h-matter">
+    <div class="split">
+      <div class="intro">
+        <h2 id="h-matter">Matter でも使えます <span class="chip">ベータ</span></h2>
+        <p>どのエアコンも Matter で公開でき、「ホーム」App や、Matter に対応したほかのアプリで使えます。操作できる内容は同じですが、風量、センサー、スイッチはそれぞれ独立したアクセサリになります。</p>
+        <p>Matter はベータ機能で、初期設定ではオフです。HomeKit で問題なく使えているなら、何も変える必要はありません。</p>
+      </div>
+      <div class="move">
+        <h3>HomeKit から移行するには</h3>
+        <p class="move-p">次の手順はプラグイン設定に表示されます。移行を終えるまで、HomeKit のアクセサリは残ります。</p>
+        <ol class="moves"><li><h3>Matter をオンにする</h3><p>プラグイン設定で Matter をオンにし、保存して Homebridge を再起動します。エアコンは HomeKit に残ったまま、Matter でも表示されます。</p></li><li><h3>ブリッジを追加</h3><p>プラグイン設定のコードを「ホーム」App で読み取ります。すべてのエアコンがこの 1 つのブリッジに入っています。</p></li><li><h3>Matter だけにする</h3><p>Matter のアクセサリで部屋、シーン、オートメーションを設定し直したら、プラグインに HomeKit のアクセサリを削除させます。</p></li></ol>
+        <p class="back">Homebridge 2.5.1 以降が必要です。「ホーム」App はすべての種類の Matter アクセサリを表示するわけではないため、風量と空気質は表示されないことがあります。</p>
+      </div>
+    </div>
+  </section>
+
   <section class="band" aria-labelledby="h-dev">
     <div class="intro">
       <h2 id="h-dev">AirCloud Home の日立エアコンに対応</h2>
       <p>アカウントにある対応エアコンは自動で表示されます。1 台ずつ設定する必要はありません。</p>
     </div>
-    <dl class="devs"><div><dt>エアコン</dt><dd>AirCloud Home アプリに登録されたシングル、マルチのエアコン。</dd></div><div><dt>オーナーまたは共有アカウント</dt><dd>別のアカウントを作ってエアコンを共有するのがいちばん安定します。凍結洗浄と快速運転のスイッチにはオーナーアカウントが必要です。</dd></div><div><dt>除湿機と空気清浄機</dt><dd>デバイス一覧には表示されますが、HomeKit にはまだ追加されません。</dd></div><div><dt>必要なものだけ</dt><dd>プラグイン設定でデバイスをオフにすると、HomeKit に追加されません。凍結洗浄、湿度、空気質だけを非表示にすることもできます。</dd></div></dl>
+    <dl class="devs"><div><dt>エアコン</dt><dd>AirCloud Home アプリに登録されたシングル、マルチのエアコン。</dd></div><div><dt>オーナーまたは共有アカウント</dt><dd>別のアカウントを作ってエアコンを共有するのがいちばん安定します。凍結洗浄と快速運転のスイッチにはオーナーアカウントが必要です。</dd></div><div><dt>除湿機と空気清浄機</dt><dd>デバイス一覧には表示されますが、HomeKit にも Matter にもまだ追加できません。</dd></div><div><dt>必要なものだけ</dt><dd>プラグイン設定でデバイスをオフにすると、HomeKit に追加されません。凍結洗浄、湿度、空気質だけを非表示にすることもできます。</dd></div></dl>
     <div class="unsupported">
       <h3>非対応：AirCloud Go</h3>
       <p>AirCloud Go は日立の別のアプリで、クラウドサービスも異なります。そちらにだけ登録されたエアコンは、このプラグインには表示されません。</p>
@@ -129,7 +145,7 @@
   <section class="band" id="start" aria-labelledby="h-start">
     <h2 id="h-start">数分でセットアップ</h2>
     <ol class="steps"><li><h3>プラグインをインストール</h3><p>Homebridge UI のプラグイン画面で Jci Hitachi Platform を検索してインストールします。</p></li><li><h3>サインイン</h3><p>プラグイン設定を開き、AirCloud Home のメールアドレスとパスワードを入力します。デバイス一覧にアカウントのエアコンがすべて並びます。設定画面は Homebridge UI の言語に合わせて、日本語、英語、繁体字中国語で表示されます。</p></li><li><h3>Homebridge を再起動</h3><p>今お使いのブリッジに、エアコンが「ホーム」App に表示されます。</p></li></ol>
-    <p class="fine">Homebridge 1.6 以降（2.x に対応）と、Node.js 22、24、26 のいずれかが必要です。 <a href="https://github.com/tasict/homebridge-jci-hitachi-platform#configuration">設定項目の詳しい説明（英語）</a></p>
+    <p class="fine">Homebridge 1.6 以降（2.x に対応）と、Node.js 22、24、26 のいずれかが必要です。Matter（ベータ）には Homebridge 2.5.1 以降が必要です。 <a href="https://github.com/tasict/homebridge-jci-hitachi-platform#configuration">設定項目の詳しい説明（英語）</a></p>
   </section>
 
   <section class="band" aria-labelledby="h-support">
@@ -163,7 +179,7 @@
       </div>
       <ul class="langs"><li><a href="../" hreflang="en" lang="en">English</a></li><li><a href="../zh-TW/" hreflang="zh-TW" lang="zh-Hant-TW">繁體中文</a></li><li><a href="../ja/" hreflang="ja" lang="ja" aria-current="page">日本語</a></li></ul>
     </div>
-    <p class="tm">Hitachi（日立）は Hitachi, Ltd. の商標です。AirCloud Home と AirCloud Go はそれぞれの所有者の商標です。Apple Home（ホーム）と HomeKit は Apple Inc. の商標です。本プラグインは非公式で、これらの企業とは関係がなく、承認も受けていません。</p>
+    <p class="tm">Hitachi（日立）は Hitachi, Ltd. の商標です。AirCloud Home と AirCloud Go はそれぞれの所有者の商標です。Apple Home（ホーム）と HomeKit は Apple Inc. の商標、Matter は Connectivity Standards Alliance の商標です。本プラグインは非公式で、これらの企業とは関係がなく、承認も受けていません。</p>
   </div>
 </footer>
 <script src="../assets/site.js"></script>

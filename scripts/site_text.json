@@ -1,7 +1,7 @@
 {
   "en": {
     "title": "Jci Hitachi Platform: Hitachi air conditioners in Apple Home, via Homebridge",
-    "desc": "A free Homebridge plugin that brings Hitachi air conditioners on the AirCloud Home app (Hitachi Taiwan) into Apple Home, with frost wash, quick mode, humidity and air quality.",
+    "desc": "A free Homebridge plugin that brings Hitachi air conditioners on the AirCloud Home app (Hitachi Taiwan) into Apple Home over HomeKit or Matter (beta), with frost wash, quick mode, humidity and air quality.",
     "lang_menu": "Language",
     "source": "Source code",
     "h1": "Your Hitachi,\nin Apple Home.",
@@ -29,7 +29,7 @@
       ["AirCloud Home", "Hitachi's cloud service"],
       ["Air conditioner", "Its Wi-Fi module"]
     ],
-    "flow_links": ["HomeKit", "Internet", "Internet"],
+    "flow_links": ["HomeKit or Matter", "Internet", "Internet"],
     "feat_h2": "What you get in the Home app",
     "feat_p": "Each air conditioner shows up as one accessory, with everything the plugin can control grouped together.",
     "feats": [
@@ -52,12 +52,24 @@
       ["Five minutes later", "If the unit is still off and asks for a wash, the plugin starts it. Turn the unit back on before then and it won't wash."]
     ],
     "owner_note": "The frost wash, quick mode and 自動凍結洗淨 switches need Homebridge to be signed in with the unit's owner account.",
+    "matter_h2": "Matter, if you prefer it",
+    "beta": "Beta",
+    "matter_p": "Any air conditioner can also be published over Matter, for the Home app and other apps that support it. The controls are the same; fan speed, the sensors and the switches then become accessories of their own.",
+    "matter_p2": "Matter is a beta feature and stays off until you turn it on. If HomeKit works for you, there's nothing to change.",
+    "matter_h3": "Moving from HomeKit",
+    "matter_move_p": "The plugin settings show the next step. Your HomeKit accessories stay until you finish the move.",
+    "matter_moves": [
+      ["Turn on Matter", "Switch it on in the plugin settings, save and restart Homebridge. Your air conditioners stay in HomeKit and also appear over Matter."],
+      ["Pair the bridge", "Scan the code in the plugin settings with the Home app. All your air conditioners are behind that one bridge."],
+      ["Keep only Matter", "Set up rooms, scenes and automations again with the Matter accessories. Then let the plugin remove the HomeKit ones."]
+    ],
+    "matter_note": "Needs Homebridge 2.5.1 or later. The Home app doesn't show every kind of Matter accessory, so fan speed and air quality may be missing there.",
     "dev_h2": "For Hitachi air conditioners on AirCloud Home",
     "dev_p": "Every supported unit on your account shows up automatically. There's nothing to enter per device.",
     "devs": [
       ["Air conditioners", "Single and multi-split units registered in the AirCloud Home app."],
       ["Owner or shared account", "A separate account with the units shared to it is the most reliable. The frost wash and quick mode switches need the owner account."],
-      ["Dehumidifiers and air purifiers", "Recognized on the account, but not shown in HomeKit yet."],
+      ["Dehumidifiers and air purifiers", "Recognized on the account, but not published over HomeKit or Matter yet."],
       ["Only what you need", "In the plugin settings, switch a unit off to keep it out of HomeKit, or hide just its frost wash, humidity or air quality items."]
     ],
     "unsup_h3": "Not supported: AirCloud Go",
@@ -68,7 +80,7 @@
       ["Sign in", "Open the plugin settings and enter your AirCloud Home email and password. The device list shows every unit on the account, and the page is in English, Traditional Chinese or Japanese, following your Homebridge UI language."],
       ["Restart Homebridge", "Your air conditioners appear in the Home app, on the bridge you already use."]
     ],
-    "start_note": "Requires Homebridge 1.6 or later (2.x supported) and Node.js 22, 24 or 26.",
+    "start_note": "Requires Homebridge 1.6 or later (2.x supported) and Node.js 22, 24 or 26. Matter (beta) needs Homebridge 2.5.1 or later.",
     "docs": "Full configuration reference",
     "support_h2": "Keep it free",
     "support_p": "The plugin has no ads and no paid version. If it keeps your home comfortable, a boba or a small tip helps me keep up with changes to the AirCloud Home cloud and new Homebridge releases.",
@@ -79,11 +91,11 @@
     "changelog": "Changelog",
     "npm": "npm package",
     "issues": "Report a problem",
-    "tm": "Hitachi is a trademark of Hitachi, Ltd. AirCloud Home and AirCloud Go are trademarks of their respective owners. Apple Home and HomeKit are trademarks of Apple Inc. This plugin is unofficial and not affiliated with or endorsed by any of them."
+    "tm": "Hitachi is a trademark of Hitachi, Ltd. AirCloud Home and AirCloud Go are trademarks of their respective owners. Apple Home and HomeKit are trademarks of Apple Inc. Matter is a trademark of the Connectivity Standards Alliance. This plugin is unofficial and not affiliated with or endorsed by any of them."
   },
   "zh-TW": {
     "title": "Jci Hitachi Platform：透過 Homebridge 把日立冷氣接進 Apple「家庭」",
-    "desc": "免費的 Homebridge 外掛，把使用 AirCloud Home App（台灣日立）的冷氣接進 Apple「家庭」App，支援凍結洗淨、快速運轉、濕度與空氣品質。",
+    "desc": "免費的 Homebridge 外掛，把使用 AirCloud Home App（台灣日立）的冷氣透過 HomeKit 或 Matter（Beta）接進 Apple「家庭」App，支援凍結洗淨、快速運轉、濕度與空氣品質。",
     "lang_menu": "語言",
     "source": "原始碼",
     "h1": "你的日立冷氣，\n放進「家庭」App。",
@@ -111,7 +123,7 @@
       ["AirCloud Home", "日立的雲端服務"],
       ["日立冷氣", "它的 Wi-Fi 模組"]
     ],
-    "flow_links": ["HomeKit", "網際網路", "網際網路"],
+    "flow_links": ["HomeKit 或 Matter", "網際網路", "網際網路"],
     "feat_h2": "在「家庭」App 裡能做什麼",
     "feat_p": "每台冷氣顯示為一個配件，外掛能控制的功能都整理在一起。",
     "feats": [
@@ -134,12 +146,24 @@
       ["五分鐘後", "如果冷氣仍是關機狀態、而且提示需要洗淨，外掛就會開始凍結洗淨。五分鐘內再開機的話就不會洗淨。"]
     ],
     "owner_note": "凍結洗淨、快速運轉和「自動凍結洗淨」開關，需要 Homebridge 用冷氣的主帳號（擁有者）登入。",
+    "matter_h2": "想用 Matter 也可以",
+    "beta": "Beta",
+    "matter_p": "每台冷氣也可以透過 Matter 發佈，給「家庭」App 和其他支援 Matter 的 App 使用。能控制的功能一樣，只是風速、感應器和開關會各自成為獨立的配件。",
+    "matter_p2": "Matter 是 Beta 功能，預設關閉。如果 HomeKit 用得順手，什麼都不必改。",
+    "matter_h3": "從 HomeKit 搬過來",
+    "matter_move_p": "外掛設定會告訴你下一步。完成搬移之前，HomeKit 配件都會留著。",
+    "matter_moves": [
+      ["開啟 Matter", "在外掛設定打開 Matter，儲存後重新啟動 Homebridge。冷氣會留在 HomeKit，同時也出現在 Matter。"],
+      ["配對橋接器", "用「家庭」App 掃描外掛設定裡的代碼。所有冷氣都在這一個橋接器底下。"],
+      ["只保留 Matter", "用 Matter 配件重新設定房間、場景和自動化，再讓外掛移除 HomeKit 配件。"]
+    ],
+    "matter_note": "需要 Homebridge 2.5.1 以上。「家庭」App 不會顯示所有類型的 Matter 配件，風速和空氣品質可能不會出現。",
     "dev_h2": "適用 AirCloud Home 上的日立冷氣",
     "dev_p": "帳號裡支援的冷氣都會自動出現，不需要一台一台設定。",
     "devs": [
       ["冷氣", "在 AirCloud Home App 註冊的單機與一對多冷氣。"],
       ["主帳號或分享帳號", "另外建立一個帳號、再把冷氣分享過去最穩定。凍結洗淨與快速運轉開關需要主帳號。"],
-      ["除濕機與空氣清淨機", "會出現在裝置清單，但還不會加入 HomeKit。"],
+      ["除濕機與空氣清淨機", "會出現在裝置清單，但還不能加入 HomeKit 或 Matter。"],
       ["只顯示需要的", "在外掛設定關掉某台裝置，它就不會加入 HomeKit；也可以只隱藏它的凍結洗淨、濕度或空氣品質。"]
     ],
     "unsup_h3": "不支援：AirCloud Go",
@@ -150,7 +174,7 @@
       ["登入帳號", "開啟外掛設定，輸入 AirCloud Home 的 Email 和密碼。裝置清單會列出帳號裡的每台冷氣；設定頁會依 Homebridge UI 的語言，顯示繁體中文、英文或日文。"],
       ["重新啟動 Homebridge", "冷氣會出現在「家庭」App，就在你原本使用的橋接器上。"]
     ],
-    "start_note": "需要 Homebridge 1.6 以上（支援 2.x），以及 Node.js 22、24 或 26。",
+    "start_note": "需要 Homebridge 1.6 以上（支援 2.x），以及 Node.js 22、24 或 26。Matter（Beta）需要 Homebridge 2.5.1 以上。",
     "docs": "完整設定說明（英文）",
     "support_h2": "讓它維持免費",
     "support_p": "這個外掛沒有廣告，也沒有付費版。如果它讓你家更舒適，一杯珍奶或一點贊助，能幫我持續跟上 AirCloud Home 雲端的變動和 Homebridge 的新版本。",
@@ -161,11 +185,11 @@
     "changelog": "更新紀錄",
     "npm": "npm 套件",
     "issues": "回報問題",
-    "tm": "Hitachi（日立）是 Hitachi, Ltd. 的商標；AirCloud Home 與 AirCloud Go 為其各自所有者的商標；Apple Home（家庭）與 HomeKit 是 Apple Inc. 的商標。本外掛為非官方專案，與上述公司無關，也未獲其背書。"
+    "tm": "Hitachi（日立）是 Hitachi, Ltd. 的商標；AirCloud Home 與 AirCloud Go 為其各自所有者的商標；Apple Home（家庭）與 HomeKit 是 Apple Inc. 的商標；Matter 是 Connectivity Standards Alliance 的商標。本外掛為非官方專案，與上述公司無關，也未獲其背書。"
   },
   "ja": {
     "title": "Jci Hitachi Platform：日立のエアコンを Homebridge で Apple「ホーム」に",
-    "desc": "AirCloud Home アプリ（台湾日立）の日立エアコンを Apple「ホーム」App に追加する、無料の Homebridge プラグイン。凍結洗浄、快速運転、湿度、空気質に対応します。",
+    "desc": "AirCloud Home アプリ（台湾日立）の日立エアコンを HomeKit または Matter（ベータ）で Apple「ホーム」App に追加する、無料の Homebridge プラグイン。凍結洗浄、快速運転、湿度、空気質に対応します。",
     "lang_menu": "言語",
     "source": "ソースコード",
     "h1": "日立のエアコンを\n「ホーム」App で。",
@@ -193,7 +217,7 @@
       ["AirCloud Home", "日立のクラウドサービス"],
       ["エアコン", "無線 LAN モジュール"]
     ],
-    "flow_links": ["HomeKit", "インターネット", "インターネット"],
+    "flow_links": ["HomeKit または Matter", "インターネット", "インターネット"],
     "feat_h2": "「ホーム」App でできること",
     "feat_p": "各エアコンは 1 つのアクセサリとして表示され、プラグインが操作できる機能がまとめて並びます。",
     "feats": [
@@ -216,12 +240,24 @@
       ["5 分後", "エアコンが切れたままで洗浄のお知らせが出ていれば、プラグインが洗浄を始めます。5 分以内にまた電源を入れた場合は洗浄しません。"]
     ],
     "owner_note": "凍結洗浄、快速運転、「自動凍結洗淨」のスイッチを使うには、Homebridge をエアコンのオーナーアカウントでサインインさせる必要があります。",
+    "matter_h2": "Matter でも使えます",
+    "beta": "ベータ",
+    "matter_p": "どのエアコンも Matter で公開でき、「ホーム」App や、Matter に対応したほかのアプリで使えます。操作できる内容は同じですが、風量、センサー、スイッチはそれぞれ独立したアクセサリになります。",
+    "matter_p2": "Matter はベータ機能で、初期設定ではオフです。HomeKit で問題なく使えているなら、何も変える必要はありません。",
+    "matter_h3": "HomeKit から移行するには",
+    "matter_move_p": "次の手順はプラグイン設定に表示されます。移行を終えるまで、HomeKit のアクセサリは残ります。",
+    "matter_moves": [
+      ["Matter をオンにする", "プラグイン設定で Matter をオンにし、保存して Homebridge を再起動します。エアコンは HomeKit に残ったまま、Matter でも表示されます。"],
+      ["ブリッジを追加", "プラグイン設定のコードを「ホーム」App で読み取ります。すべてのエアコンがこの 1 つのブリッジに入っています。"],
+      ["Matter だけにする", "Matter のアクセサリで部屋、シーン、オートメーションを設定し直したら、プラグインに HomeKit のアクセサリを削除させます。"]
+    ],
+    "matter_note": "Homebridge 2.5.1 以降が必要です。「ホーム」App はすべての種類の Matter アクセサリを表示するわけではないため、風量と空気質は表示されないことがあります。",
     "dev_h2": "AirCloud Home の日立エアコンに対応",
     "dev_p": "アカウントにある対応エアコンは自動で表示されます。1 台ずつ設定する必要はありません。",
     "devs": [
       ["エアコン", "AirCloud Home アプリに登録されたシングル、マルチのエアコン。"],
       ["オーナーまたは共有アカウント", "別のアカウントを作ってエアコンを共有するのがいちばん安定します。凍結洗浄と快速運転のスイッチにはオーナーアカウントが必要です。"],
-      ["除湿機と空気清浄機", "デバイス一覧には表示されますが、HomeKit にはまだ追加されません。"],
+      ["除湿機と空気清浄機", "デバイス一覧には表示されますが、HomeKit にも Matter にもまだ追加できません。"],
       ["必要なものだけ", "プラグイン設定でデバイスをオフにすると、HomeKit に追加されません。凍結洗浄、湿度、空気質だけを非表示にすることもできます。"]
     ],
     "unsup_h3": "非対応：AirCloud Go",
@@ -232,7 +268,7 @@
       ["サインイン", "プラグイン設定を開き、AirCloud Home のメールアドレスとパスワードを入力します。デバイス一覧にアカウントのエアコンがすべて並びます。設定画面は Homebridge UI の言語に合わせて、日本語、英語、繁体字中国語で表示されます。"],
       ["Homebridge を再起動", "今お使いのブリッジに、エアコンが「ホーム」App に表示されます。"]
     ],
-    "start_note": "Homebridge 1.6 以降（2.x に対応）と、Node.js 22、24、26 のいずれかが必要です。",
+    "start_note": "Homebridge 1.6 以降（2.x に対応）と、Node.js 22、24、26 のいずれかが必要です。Matter（ベータ）には Homebridge 2.5.1 以降が必要です。",
     "docs": "設定項目の詳しい説明（英語）",
     "support_h2": "無料のままで続けるために",
     "support_p": "このプラグインには広告も有料版もありません。快適に使えていたら、タピオカ 1 杯や少しのご支援が、AirCloud Home クラウドの変更や Homebridge の新バージョンへの対応を続ける力になります。",
@@ -243,6 +279,6 @@
     "changelog": "変更履歴",
     "npm": "npm パッケージ",
     "issues": "問題を報告",
-    "tm": "Hitachi（日立）は Hitachi, Ltd. の商標です。AirCloud Home と AirCloud Go はそれぞれの所有者の商標です。Apple Home（ホーム）と HomeKit は Apple Inc. の商標です。本プラグインは非公式で、これらの企業とは関係がなく、承認も受けていません。"
+    "tm": "Hitachi（日立）は Hitachi, Ltd. の商標です。AirCloud Home と AirCloud Go はそれぞれの所有者の商標です。Apple Home（ホーム）と HomeKit は Apple Inc. の商標、Matter は Connectivity Standards Alliance の商標です。本プラグインは非公式で、これらの企業とは関係がなく、承認も受けていません。"
   }
 }

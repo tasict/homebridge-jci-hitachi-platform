@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jci Hitachi Platform：透過 Homebridge 把日立冷氣接進 Apple「家庭」</title>
-<meta name="description" content="免費的 Homebridge 外掛，把使用 AirCloud Home App（台灣日立）的冷氣接進 Apple「家庭」App，支援凍結洗淨、快速運轉、濕度與空氣品質。">
+<meta name="description" content="免費的 Homebridge 外掛，把使用 AirCloud Home App（台灣日立）的冷氣透過 HomeKit 或 Matter（Beta）接進 Apple「家庭」App，支援凍結洗淨、快速運轉、濕度與空氣品質。">
 <link rel="canonical" href="https://tasict.github.io/homebridge-jci-hitachi-platform/zh-TW/">
 <link rel="alternate" hreflang="en" href="https://tasict.github.io/homebridge-jci-hitachi-platform/">
 <link rel="alternate" hreflang="zh-TW" href="https://tasict.github.io/homebridge-jci-hitachi-platform/zh-TW/">
@@ -12,7 +12,7 @@
 <link rel="alternate" hreflang="x-default" href="https://tasict.github.io/homebridge-jci-hitachi-platform/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Jci Hitachi Platform：透過 Homebridge 把日立冷氣接進 Apple「家庭」">
-<meta property="og:description" content="免費的 Homebridge 外掛，把使用 AirCloud Home App（台灣日立）的冷氣接進 Apple「家庭」App，支援凍結洗淨、快速運轉、濕度與空氣品質。">
+<meta property="og:description" content="免費的 Homebridge 外掛，把使用 AirCloud Home App（台灣日立）的冷氣透過 HomeKit 或 Matter（Beta）接進 Apple「家庭」App，支援凍結洗淨、快速運轉、濕度與空氣品質。">
 <meta property="og:url" content="https://tasict.github.io/homebridge-jci-hitachi-platform/zh-TW/">
 <meta property="og:image" content="https://tasict.github.io/homebridge-jci-hitachi-platform/assets/og.png">
 <meta property="og:locale" content="zh_TW">
@@ -83,7 +83,7 @@
       <p>日立的 Wi-Fi 冷氣都透過 AirCloud Home 雲端控制，所以外掛會像 App 一樣，用你的帳號登入雲端。狀態一有變化，雲端就會立刻推送到 Homebridge；雲端維護而斷線時，外掛也會自己重新連上。</p>
     </div>
     <ol class="flow">
-        <li class="node"><span class="node-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 12 12 9.8l2.5 2.2M10.3 11.3v3.2h3.4v-3.2"/></svg></span><strong>「家庭」App</strong><small>iPhone、iPad、Mac 或 HomePod</small></li><li class="link" aria-hidden="true"><span>HomeKit</span></li>
+        <li class="node"><span class="node-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 12 12 9.8l2.5 2.2M10.3 11.3v3.2h3.4v-3.2"/></svg></span><strong>「家庭」App</strong><small>iPhone、iPad、Mac 或 HomePod</small></li><li class="link" aria-hidden="true"><span>HomeKit 或 Matter</span></li>
         <li class="node"><span class="node-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="6" rx="1.5"/><rect x="3" y="13" width="18" height="6" rx="1.5"/><path d="M7 8h.01M7 16h.01"/></svg></span><strong>Homebridge</strong><small>執行這個外掛</small></li><li class="link" aria-hidden="true"><span>網際網路</span></li>
         <li class="node"><span class="node-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.7 4.7 0 0 0 7 18.5z"/></svg></span><strong>AirCloud Home</strong><small>日立的雲端服務</small></li><li class="link" aria-hidden="true"><span>網際網路</span></li>
         <li class="node"><span class="node-icon"><svg viewBox="14 18 72 68" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><rect x="21.5" y="25.5" width="57" height="17" rx="5.5" stroke-width="4"/><path d="M30 36h32" stroke-width="3.6"/><path d="M28 53l-5 18M72 53l5 18" stroke-width="4.4"/><path d="M50 59v20M41.3 64l17.4 10M41.3 74l17.4-10" stroke-width="3"/></svg></span><strong>日立冷氣</strong><small>它的 Wi-Fi 模組</small></li>
@@ -114,12 +114,28 @@
     </div>
   </section>
 
+  <section class="band" aria-labelledby="h-matter">
+    <div class="split">
+      <div class="intro">
+        <h2 id="h-matter">想用 Matter 也可以 <span class="chip">Beta</span></h2>
+        <p>每台冷氣也可以透過 Matter 發佈，給「家庭」App 和其他支援 Matter 的 App 使用。能控制的功能一樣，只是風速、感應器和開關會各自成為獨立的配件。</p>
+        <p>Matter 是 Beta 功能，預設關閉。如果 HomeKit 用得順手，什麼都不必改。</p>
+      </div>
+      <div class="move">
+        <h3>從 HomeKit 搬過來</h3>
+        <p class="move-p">外掛設定會告訴你下一步。完成搬移之前，HomeKit 配件都會留著。</p>
+        <ol class="moves"><li><h3>開啟 Matter</h3><p>在外掛設定打開 Matter，儲存後重新啟動 Homebridge。冷氣會留在 HomeKit，同時也出現在 Matter。</p></li><li><h3>配對橋接器</h3><p>用「家庭」App 掃描外掛設定裡的代碼。所有冷氣都在這一個橋接器底下。</p></li><li><h3>只保留 Matter</h3><p>用 Matter 配件重新設定房間、場景和自動化，再讓外掛移除 HomeKit 配件。</p></li></ol>
+        <p class="back">需要 Homebridge 2.5.1 以上。「家庭」App 不會顯示所有類型的 Matter 配件，風速和空氣品質可能不會出現。</p>
+      </div>
+    </div>
+  </section>
+
   <section class="band" aria-labelledby="h-dev">
     <div class="intro">
       <h2 id="h-dev">適用 AirCloud Home 上的日立冷氣</h2>
       <p>帳號裡支援的冷氣都會自動出現，不需要一台一台設定。</p>
     </div>
-    <dl class="devs"><div><dt>冷氣</dt><dd>在 AirCloud Home App 註冊的單機與一對多冷氣。</dd></div><div><dt>主帳號或分享帳號</dt><dd>另外建立一個帳號、再把冷氣分享過去最穩定。凍結洗淨與快速運轉開關需要主帳號。</dd></div><div><dt>除濕機與空氣清淨機</dt><dd>會出現在裝置清單，但還不會加入 HomeKit。</dd></div><div><dt>只顯示需要的</dt><dd>在外掛設定關掉某台裝置，它就不會加入 HomeKit；也可以只隱藏它的凍結洗淨、濕度或空氣品質。</dd></div></dl>
+    <dl class="devs"><div><dt>冷氣</dt><dd>在 AirCloud Home App 註冊的單機與一對多冷氣。</dd></div><div><dt>主帳號或分享帳號</dt><dd>另外建立一個帳號、再把冷氣分享過去最穩定。凍結洗淨與快速運轉開關需要主帳號。</dd></div><div><dt>除濕機與空氣清淨機</dt><dd>會出現在裝置清單，但還不能加入 HomeKit 或 Matter。</dd></div><div><dt>只顯示需要的</dt><dd>在外掛設定關掉某台裝置，它就不會加入 HomeKit；也可以只隱藏它的凍結洗淨、濕度或空氣品質。</dd></div></dl>
     <div class="unsupported">
       <h3>不支援：AirCloud Go</h3>
       <p>AirCloud Go 是日立另一個 App，使用不同的雲端服務。只註冊在那裡的冷氣不會出現在這個外掛。</p>
@@ -129,7 +145,7 @@
   <section class="band" id="start" aria-labelledby="h-start">
     <h2 id="h-start">幾分鐘就能設定好</h2>
     <ol class="steps"><li><h3>安裝外掛</h3><p>在 Homebridge UI 開啟外掛頁面，搜尋 Jci Hitachi Platform 並安裝。</p></li><li><h3>登入帳號</h3><p>開啟外掛設定，輸入 AirCloud Home 的 Email 和密碼。裝置清單會列出帳號裡的每台冷氣；設定頁會依 Homebridge UI 的語言，顯示繁體中文、英文或日文。</p></li><li><h3>重新啟動 Homebridge</h3><p>冷氣會出現在「家庭」App，就在你原本使用的橋接器上。</p></li></ol>
-    <p class="fine">需要 Homebridge 1.6 以上（支援 2.x），以及 Node.js 22、24 或 26。 <a href="https://github.com/tasict/homebridge-jci-hitachi-platform#configuration">完整設定說明（英文）</a></p>
+    <p class="fine">需要 Homebridge 1.6 以上（支援 2.x），以及 Node.js 22、24 或 26。Matter（Beta）需要 Homebridge 2.5.1 以上。 <a href="https://github.com/tasict/homebridge-jci-hitachi-platform#configuration">完整設定說明（英文）</a></p>
   </section>
 
   <section class="band" aria-labelledby="h-support">
@@ -163,7 +179,7 @@
       </div>
       <ul class="langs"><li><a href="../" hreflang="en" lang="en">English</a></li><li><a href="../zh-TW/" hreflang="zh-TW" lang="zh-Hant-TW" aria-current="page">繁體中文</a></li><li><a href="../ja/" hreflang="ja" lang="ja">日本語</a></li></ul>
     </div>
-    <p class="tm">Hitachi（日立）是 Hitachi, Ltd. 的商標；AirCloud Home 與 AirCloud Go 為其各自所有者的商標；Apple Home（家庭）與 HomeKit 是 Apple Inc. 的商標。本外掛為非官方專案，與上述公司無關，也未獲其背書。</p>
+    <p class="tm">Hitachi（日立）是 Hitachi, Ltd. 的商標；AirCloud Home 與 AirCloud Go 為其各自所有者的商標；Apple Home（家庭）與 HomeKit 是 Apple Inc. 的商標；Matter 是 Connectivity Standards Alliance 的商標。本外掛為非官方專案，與上述公司無關，也未獲其背書。</p>
   </div>
 </footer>
 <script src="../assets/site.js"></script>
