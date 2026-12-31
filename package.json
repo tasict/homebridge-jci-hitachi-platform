@@ -39,6 +39,8 @@
     "lint": "eslint \"src/**/*.ts\" --max-warnings=0",
     "build": "npm run clean && tsc",
     "build-watch": "npm run clean && tsc -w",
+    "preversion": "node scripts/changelog.js check && npm run lint && npm run build",
+    "version": "node scripts/changelog.js release && git add CHANGELOG.md",
     "prepublishOnly": "npm run lint && npm run build",
     "postpublish": "npm run clean"
   },

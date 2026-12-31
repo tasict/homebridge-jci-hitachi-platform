@@ -1,0 +1,91 @@
+name: Release
+
+# Pushing a version tag publishes that version to npm and creates its GitHub Release, see RELEASING.md.
+# Started by hand from the Actions tab, it only checks, builds and packs.
+# npm knows this workflow by its file name (trusted publisher), so renaming it breaks publishing.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check that the tag matches package.json
+        if: github.event_name == 'push'
+        run: |
+          version="v$(node -p 'require("./package.json").version')"
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but package.json says $version."
+            exit 1
+          fi
+      # Linting and compiling need none of the dependencies' install scripts.
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
+      - run: node --check homebridge-ui/server.js
+      - run: npm run build
+      - name: Pack
+        run: |
+          mkdir release
+          npm pack --ignore-scripts --pack-destination release
+          node scripts/changelog.js notes > release/notes.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release
+          if-no-files-found: error
+
+  # On its own, so that no dependency's code runs where publishing is allowed.
+  publish:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      # A version like 1.9.0-beta.0 must not become what everyone is offered as an update.
+      - run: npm publish ./release/*.tgz --tag "$DIST_TAG"
+        env:
+          DIST_TAG: ${{ contains(github.ref_name, '-') && 'beta' || 'latest' }}
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - run: >-
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag
+          --title "$GITHUB_REF_NAME" --notes-file release/notes.md
+          ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
